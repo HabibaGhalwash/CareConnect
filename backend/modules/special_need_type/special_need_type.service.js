@@ -2,9 +2,6 @@ const express = require('express');
 const router = express.Router();
 const con = require('../../config/db');
 
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
-
 // TEST
 router.get('/', (req, res) => {
   res.send("<h1>special_need_type service running</h1>");
@@ -14,7 +11,6 @@ router.get('/', (req, res) => {
 router.get('/special_need_type', (req, res) => {
   con.query("SELECT * FROM special_need_type", (err, result) => {
     if (err) {
-      console.error('Error fetching special need types:', err);
       return res.status(500).json({ 
         Status: "Error", 
         Message: err.message,
@@ -24,7 +20,6 @@ router.get('/special_need_type', (req, res) => {
     
     // Ensure we always return an array
     if (!Array.isArray(result)) {
-      console.warn('special_need_type query did not return array, converting...');
       return res.json([]);
     }
     
@@ -46,7 +41,6 @@ router.post('/special_need_type', (req, res) => {
   const sql = "INSERT INTO special_need_type (Special_Need_Types) VALUES (?)";
   con.query(sql, [Special_Need_Types], (err, result) => {
     if (err) {
-      console.error('Error inserting special need type:', err);
       return res.status(500).json({ 
         Status: "Error", 
         Message: err.message 
@@ -76,7 +70,6 @@ router.delete('/special_need_type', (req, res) => {
     [SNT_ID],
     (err, result) => {
       if (err) {
-        console.error('Error deleting special need type:', err);
         return res.status(500).json({ 
           Status: "Error", 
           Message: err.message 
@@ -113,7 +106,6 @@ router.put('/special_need_type', (req, res) => {
     [Special_Need_Types, SNT_ID],
     (err, result) => {
       if (err) {
-        console.error('Error updating special need type:', err);
         return res.status(500).json({ 
           Status: "Error", 
           Message: err.message 
@@ -143,7 +135,6 @@ router.get('/special_need_type/search', (req, res) => {
     [`%${value}%`],
     (err, result) => {
       if (err) {
-        console.error('Error searching special need types:', err);
         return res.status(500).json({ 
           Status: "Error", 
           Message: err.message,

@@ -1,23 +1,5 @@
 const express = require('express');
 const router = express.Router();
-const path = require('path');
-const multer = require('multer');
-
-/* FILE UPLOAD SETUP */
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, 'uploads/');
-  },
-  filename: function (req, file, cb) {
-    const uniqueName = 'teacher-' + Date.now() + path.extname(file.originalname);
-    cb(null, uniqueName);
-  }
-});
-
-const upload = multer({ storage });
-
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 const con = require('../../config/db');
 
@@ -48,7 +30,7 @@ router.get('/shadow_teacher', (req, res) => {
 
   con.query(sql, params, function (err, result) {
     if (err) {
-      console.error('DB query failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -70,7 +52,7 @@ router.get('/pending-applications', (req, res) => {
 
   con.query(sql, function (err, result) {
     if (err) {
-      console.error('Pending applications query failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -82,11 +64,10 @@ router.get('/pending-applications', (req, res) => {
 });
 
 /* POST create shadow teacher application */
-router.post('/shadow_teacher', upload.single('CV'), (req, res) => {
-  console.log('Post Request Received', req.body);
+router.post('/shadow_teacher', (req, res) => {
 
   // CV file uploaded during signup (certification document)
-  const cvPath = req.file ? `/uploads/${req.file.filename}` : req.body.CV || null;
+  const cvPath = req.file ? `/uploads/${req.file.filename}` : null;
 
   const {
     ST_ID,
@@ -129,7 +110,7 @@ router.post('/shadow_teacher', upload.single('CV'), (req, res) => {
     'SELECT COALESCE(MAX(ST_ID), 0) + 1 AS nextId FROM shadow_teacher',
     function (idErr, idRows) {
       if (idErr) {
-        console.error('ID generation failed:', idErr.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: idErr.message
@@ -184,7 +165,7 @@ router.post('/shadow_teacher', upload.single('CV'), (req, res) => {
         ],
         function (err) {
           if (err) {
-            console.error('Insert failed:', err.message);
+
             return res.status(500).json({
               Status: 'Error',
               Message: err.message
@@ -214,7 +195,7 @@ router.delete('/shadow_teacher', (req, res) => {
     [ST_ID],
     function (err, result) {
       if (err) {
-        console.error('Delete failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -237,8 +218,7 @@ router.delete('/shadow_teacher', (req, res) => {
 });
 
 /* PUT update shadow teacher */
-router.put('/shadow_teacher', upload.single('image'), (req, res) => {
-  console.log('PUT Request Received');
+router.put('/shadow_teacher', (req, res) => {
 
   const ST_ID = Number(req.query.id);
   const bodyST_ID =
@@ -263,7 +243,7 @@ router.put('/shadow_teacher', upload.single('image'), (req, res) => {
     [ST_ID],
     function (err, rows) {
       if (err) {
-        console.error('Select failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -286,7 +266,7 @@ router.put('/shadow_teacher', upload.single('image'), (req, res) => {
       const Qualification = req.body.Qualification ?? current.Qualification;
       const Email = req.body.Email ?? current.Email;
       const Password = req.body.Password ?? current.Password;
-      const CV = req.body.CV ?? current.CV;
+      const CV = current.CV;
       const P_ID = req.body.P_ID ?? current.P_ID;
       const Child_ID = req.body.Child_ID ?? current.Child_ID;
       const Imagepath = req.file
@@ -327,7 +307,7 @@ router.put('/shadow_teacher', upload.single('image'), (req, res) => {
         ],
         function (err) {
           if (err) {
-            console.error('Update failed:', err.message);
+
             return res.status(500).json({
               Status: 'Error',
               Message: err.message
@@ -362,7 +342,7 @@ router.put('/approve/:id', (req, res) => {
     [ST_ID],
     function (err, result) {
       if (err) {
-        console.error('Approval failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -400,7 +380,7 @@ router.put('/reject/:id', (req, res) => {
     [ST_ID],
     function (err, result) {
       if (err) {
-        console.error('Reject failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -465,46 +445,5 @@ router.get('/search', (req, res) => {
 });
 
 /* LOGIN */
-router.get('/login', (req, res) => {
-  con.query(
-    'SELECT * FROM shadow_teacher WHERE Email = ? AND Password = ?',
-    [req.query.Email, req.query.Password],
-    function (err, result) {
-      if (err) {
-        return res.json({
-          Status: 'Error',
-          Message: err.message
-        });
-      }
-
-      if (result.length === 0) {
-        return res.json({
-          Status: 'Error',
-          Message: 'Authentication failed. Check email or password.'
-        });
-      }
-
-      const teacher = result[0];
-      const accountStatus = teacher.Status || 'Pending';
-
-      if (String(accountStatus).toLowerCase() !== 'accepted') {
-        return res.json({
-          Status: 'Pending',
-          Message: `Your account is ${accountStatus}. Please wait for admin approval.`,
-          AccountStatus: accountStatus
-        });
-      }
-
-      return res.json({
-        Status: 'OK',
-        Message: 'Logged in successfully',
-        ST_ID: teacher.ST_ID,
-        Fullname: teacher.Fullname,
-        Email: teacher.Email,
-        AccountStatus: teacher.Status
-      });
-    }
-  );
-});
 
 module.exports = router;

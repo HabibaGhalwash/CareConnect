@@ -1,3 +1,5 @@
+import ListingImage from '../ListingImage';
+import { signedFile } from '../../services/api';
 /*
  * GroupChat.jsx
  *
@@ -58,29 +60,20 @@ const GroupChat = ({
         fileInputRef.current?.click();
     };
 
-    const handleFileChange = (e) => {
-        const { files } = e.target;
-        if (!files?.length) return;
-        Array.from(files).forEach((file) => {
-            const fileUrl = URL.createObjectURL(file);
-            const mimeType = file.type || 'application/octet-stream';
-            if (mimeType.startsWith('image/')) {
-                onSendMessage({
-                    type: 'image',
-                    fileUrl,
-                    fileName: file.name,
-                    mimeType,
-                });
-            } else {
-                onSendMessage({
-                    type: 'file',
-                    fileUrl,
-                    fileName: file.name,
-                    mimeType,
-                });
+    const handleFileChange = async (event) => {
+        const files = Array.from(event.target.files || []);
+        event.target.value = '';
+        for (const file of files) {
+            const form = new FormData();
+            form.append('attachment', file);
+            try {
+                const { data } = await axios.post(API_BASE + '/upload-attachment', form);
+                await onSendMessage({ type: file.type.startsWith('image/') ? 'image' : 'file',
+                    fileUrl: data.url, fileName: file.name, text: 'FILE:' + data.url });
+            } catch {
+                window.alert('Choose a JPEG, PNG, GIF, WebP or PDF up to 5 MB.');
             }
-        });
-        e.target.value = '';
+        }
     };
 
     const stopStream = useCallback(() => {
@@ -174,7 +167,7 @@ const GroupChat = ({
         }
     };
 
-    const togglePlayAudio = (msg) => {
+    const togglePlayAudio = async (msg) => {
         const el = audioPlayerRef.current;
         if (!msg.audioUrl || !el) return;
 
@@ -184,7 +177,7 @@ const GroupChat = ({
             return;
         }
         el.pause();
-        el.src = msg.audioUrl;
+        try { el.src = await signedFile(msg.audioUrl); } catch { return; }
         el.onended = () => setPlayingAudioId(null);
         el.play().then(() => setPlayingAudioId(msg.id)).catch(() => setPlayingAudioId(null));
     };
@@ -193,7 +186,7 @@ const GroupChat = ({
         if (msg.type === 'image' && msg.fileUrl) {
             return (
                 <div className={`gc__bubble gc__bubble--media ${isMe ? 'gc__bubble--me' : 'gc__bubble--them'}`}>
-                    <img src={msg.fileUrl} alt={msg.fileName || 'Image'} className="gc__attach-img" />
+                    <ListingImage src={API_BASE + msg.fileUrl} alt={msg.fileName || 'Image'} className="gc__attach-img" />
                 </div>
             );
         }
@@ -201,7 +194,12 @@ const GroupChat = ({
         if (msg.type === 'file' && msg.fileUrl) {
             return (
                 <a
-                    href={msg.fileUrl}
+                    href="#attachment"
+                    onClick={async e => {
+                        e.preventDefault();
+                        try { window.location.assign(await signedFile(msg.fileUrl)); }
+                        catch { window.alert('Attachment unavailable'); }
+                    }}
                     download={msg.fileName || 'download'}
                     className={`gc__bubble gc__bubble--file ${isMe ? 'gc__bubble--me' : 'gc__bubble--them'}`}
                 >
@@ -355,7 +353,7 @@ const GroupChat = ({
                     ref={fileInputRef}
                     type="file"
                     className="gc__file-input"
-                    accept="image/*,.pdf,.doc,.docx,.txt,.zip,.ppt,.pptx,audio/*,video/*"
+                    accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
                     multiple
                     onChange={handleFileChange}
                     aria-hidden

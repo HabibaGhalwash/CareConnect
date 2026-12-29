@@ -17,7 +17,6 @@ import {
   LayoutDashboard,
   Calendar,
   Users,
-  MessageSquare,
   DollarSign,
   User,
   BookOpen,

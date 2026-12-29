@@ -1,3 +1,4 @@
+import ListingImage from '../../components/ListingImage';
 /*
  * DonateItemForm.jsx — CareConnect Donate Item Form
  *
@@ -95,57 +96,13 @@ const DonateItemForm = () => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  /*
-     INITIAL PAGE SETUP
-
-     1. Reads parent data from URL for mobile WebView usage.
-     2. Saves parent data into localStorage if received.
-     3. Tests backend connection.
-  */
+  // Never persist account data from a legacy WebView query string.
   useEffect(() => {
-    /*
-       MOBILE AUTH BRIDGE
-
-       If parent data is passed through the URL,
-       it gets saved into localStorage.
-    */
-    const queryParams = new URLSearchParams(window.location.search);
-    const parentDataParam = queryParams.get('parentData');
-
-    if (parentDataParam) {
-      try {
-        const decodedData = decodeURIComponent(parentDataParam);
-        localStorage.setItem('parent', decodedData);
-        console.log('📱 Mobile Auth Bridge: Parent data synchronized from URL');
-      } catch (e) {
-        console.error('Failed to parse parent data from URL:', e);
-      }
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('parentData')) {
+      url.searchParams.delete('parentData');
+      window.history.replaceState(window.history.state, '', url);
     }
-
-    /*
-       BACKEND CONNECTION TEST
-
-       Checks if the marketplace endpoint is reachable.
-    */
-    const testBackend = async () => {
-      try {
-        const response = await axios.get(
-          `${API_BASE}/modules/market_place/market_place`,
-          {
-            timeout: 5000,
-          }
-        );
-
-        console.log('✓ Backend connection successful!', response.data);
-      } catch (error) {
-        console.warn(
-          '⚠ Backend not responding. Make sure the backend server is running.'
-        );
-        console.error('Backend error:', error.message);
-      }
-    };
-
-    testBackend();
   }, []);
 
   /*
@@ -288,7 +245,6 @@ const DonateItemForm = () => {
         return;
       }
 
-      console.log('Logged-in parent P_ID:', P_ID);
 
       /*
          PREPARE FORM DATA
@@ -369,7 +325,6 @@ const DonateItemForm = () => {
         );
       }
 
-      console.log('✓ Success! Item saved.');
       setSubmitted(true);
 
       /*
@@ -397,8 +352,6 @@ const DonateItemForm = () => {
         navigate("/Donation");
       }, 2000);
     } catch (error) {
-      console.error('❌ Error submitting donation:');
-      console.error('Full error:', error);
 
       let errorMsg = "Failed to submit donation.";
 
@@ -408,10 +361,6 @@ const DonateItemForm = () => {
          Backend responded with an error status.
       */
       if (error.response) {
-        console.error('❌ Server responded with error:');
-        console.error('Status:', error.response.status);
-        console.error('Data:', error.response.data);
-        console.error('Headers:', error.response.headers);
 
         errorMsg =
           error.response.data?.Message ||
@@ -425,8 +374,6 @@ const DonateItemForm = () => {
          Request was sent, but backend did not respond.
       */
       else if (error.request) {
-        console.error('❌ No response from backend. Request made but no reply:');
-        console.error('Request:', error.request);
 
         errorMsg =
           "No response from backend. Please check your connection and ensure the server is running.";
@@ -438,11 +385,9 @@ const DonateItemForm = () => {
          Something failed before sending the request.
       */
       else {
-        console.error('❌ Error setting up request:', error.message);
         errorMsg = error.message;
       }
 
-      console.error('Final error message:', errorMsg);
 
       setErrors({ submit: errorMsg });
       alert(`Error: ${errorMsg}`);
@@ -681,7 +626,7 @@ const DonateItemForm = () => {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {form.imagePreview ? (
-                    <img
+                    <ListingImage
                       src={form.imagePreview}
                       alt="Preview"
                       className="donate-form__image-preview"

@@ -116,7 +116,7 @@ function ParentProfile() {
         };
       }
     } catch (e) {
-      console.error('Error parsing parent data:', e);
+
     }
     return {
       P_ID: null,
@@ -168,7 +168,7 @@ function ParentProfile() {
           setSpecialNeedsOptions(data);
         })
         .catch((err) => {
-          console.error('Error fetching special needs:', err);
+
           setSpecialNeedsOptions([]);
         });
 
@@ -251,7 +251,7 @@ function ParentProfile() {
           priceNumber: Number(sub.Price),
         }));
       })
-      .catch((err) => console.error('Failed to fetch subscription:', err));
+      .catch((err) => console.error('Failed to fetch subscription:'));
     // Runs on mount only — component remounts on every navigation so this is sufficient
   }, []);
 
@@ -271,7 +271,7 @@ function ParentProfile() {
           }));
         setAdminWarnings(warnings);
       })
-      .catch(err => console.error('Failed to fetch admin warnings:', err));
+      .catch(err => console.error('Failed to fetch admin warnings:'));
   }, []);
 
 
@@ -285,7 +285,7 @@ function ParentProfile() {
       );
 
       const children = Array.isArray(res.data) ? res.data : [];
-      console.log('📦 Fetched children from database:', children);
+
 
       // Transform database format to display format
       const formattedChildren = await Promise.all(
@@ -298,7 +298,7 @@ function ParentProfile() {
             );
             specialNeeds = Array.isArray(snRes.data) ? snRes.data : [];
           } catch (err) {
-            console.warn('Error fetching special needs for child:', err.message);
+
           }
 
           const tag = specialNeeds.length > 0
@@ -326,7 +326,7 @@ function ParentProfile() {
       );
 
       setChildrenList(formattedChildren);
-      console.log('✅ Children formatted and loaded:', formattedChildren);
+
 
       // Fetch bookings for each child
       const bookingsMap = {};
@@ -358,21 +358,21 @@ function ParentProfile() {
                 await axios.patch(`${API_BASE}/modules/booking/booking-status?id=${b.B_ID}`, {
                   Booking_status: 'Completed'
                 });
-                console.log(`Auto-completed session ${b.B_ID}`);
+
               } catch (e) {
-                console.error('Failed to auto-complete session', b.B_ID, e);
+
               }
             });
           } catch (err) {
-            console.warn(`No bookings for child ${child.id}:`, err.message);
+
             bookingsMap[child.id] = [];
           }
         })
       );
       setChildBookings(bookingsMap);
-      console.log('✅ Child bookings loaded:', bookingsMap);
+
     } catch (err) {
-      console.error('Error fetching children:', err);
+
       setChildrenList([]);
     } finally {
       setLoading(false);
@@ -392,13 +392,25 @@ function ParentProfile() {
     setEditFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
     if (editFormData.password !== editFormData.confirmPassword) {
       alert("Passwords do not match!");
       return;
     }
-    setProfileData(editFormData);
+    const { name, email, phone, location, password, P_ID } = editFormData;
+    const account = { P_ID, Full_Name: name, Email: email, Phone: phone, Location: location };
+    try {
+      await axios.put(API_BASE + '/modules/parent/parent?id=' + P_ID,
+        password ? { ...account, Password: password } : account);
+    } catch {
+      alert('Could not update your profile.');
+      return;
+    }
+    localStorage.setItem('parent', JSON.stringify(account));
+    const saved = { ...editFormData, password: '', confirmPassword: '' };
+    setProfileData(saved);
+    setEditFormData(saved);
     setIsEditModalOpen(false);
     alert("Profile updated successfully!");
   };
@@ -425,8 +437,8 @@ function ParentProfile() {
     e.preventDefault();
 
     try {
-      console.log('📝 Updating child in database:', editChildFormData);
-      console.log('Child ID:', editingChildId);
+
+
 
       // Extract just the date part (YYYY-MM-DD) from DOB
       let dobDate = editChildFormData.dob;
@@ -448,7 +460,7 @@ function ParentProfile() {
       );
 
       if (updateRes.data && updateRes.data.Status === 'OK') {
-        console.log('✅ Child updated successfully');
+
 
         // Update local state
         setChildrenList(prev =>
@@ -463,7 +475,7 @@ function ParentProfile() {
       }
     } catch (err) {
       const errorMsg = err.response?.data?.Message || err.message || 'Failed to update child';
-      console.error('❌ Error updating child:', errorMsg);
+
       alert(`❌ Error: ${errorMsg}`);
     }
   };
@@ -522,7 +534,7 @@ function ParentProfile() {
     }
 
     try {
-      console.log('➕ Adding child to database:', newChildFormData);
+
 
       // STEP 1: Create child in database
       const childRes = await axios.post(
@@ -539,7 +551,7 @@ function ParentProfile() {
 
       if (childRes.data && childRes.data.Status === 'OK' && childRes.data.Child_ID) {
         const childId = childRes.data.Child_ID;
-        console.log(`✅ Child created with ID: ${childId}`);
+
 
         // STEP 2: Link special needs if any
         if (newChildFormData.specialNeeds.length > 0) {
@@ -552,9 +564,9 @@ function ParentProfile() {
               },
               { headers: { 'Content-Type': 'application/json' } }
             );
-            console.log('✅ Special needs linked');
+
           } catch (snErr) {
-            console.warn('Special needs linking failed (child still saved):', snErr.message);
+
           }
         }
 
@@ -567,7 +579,7 @@ function ParentProfile() {
       }
     } catch (err) {
       const errorMsg = err.response?.data?.Message || err.message || 'Failed to add child';
-      console.error('❌ Error adding child:', errorMsg);
+
       alert(`❌ Error: ${errorMsg}`);
     }
   };
@@ -575,7 +587,7 @@ function ParentProfile() {
   const handleRemoveChild = async (childId, childName) => {
     if (window.confirm(`Are you sure you want to delete ${childName}? This action cannot be undone.`)) {
       try {
-        console.log(`🗑️ Deleting child ${childId} from database`);
+
 
         // DELETE child from database (using 'id' query param to match backend)
         const deleteRes = await axios.delete(
@@ -584,7 +596,7 @@ function ParentProfile() {
         );
 
         if (deleteRes.data && deleteRes.data.Status === 'OK') {
-          console.log('✅ Child deleted successfully from database');
+
 
           // Update local state
           setChildrenList(prev => prev.filter(c => c.id !== childId));
@@ -594,7 +606,7 @@ function ParentProfile() {
         }
       } catch (err) {
         const errorMsg = err.response?.data?.Message || err.message || 'Failed to delete child';
-        console.error('❌ Error deleting child:', errorMsg);
+
         alert(`❌ Error: ${errorMsg}`);
       }
     }
@@ -616,6 +628,7 @@ function ParentProfile() {
 
   /* ═══ Logout ══════════════════════════════════ */
   const handleLogout = () => {
+    sessionStorage.removeItem('accessToken');
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userInitials');
@@ -645,7 +658,7 @@ function ParentProfile() {
       alert('Session cancelled successfully.');
     } catch (err) {
       alert('Failed to cancel session.');
-      console.error(err);
+
     } finally {
       setSessionToCancel(null);
     }
@@ -733,7 +746,7 @@ function ParentProfile() {
                     try {
                       await axios.delete(`${API_BASE}/modules/community/community?id=${w.id}`);
                     } catch (err) {
-                      console.error('Failed to delete warning:', err);
+
                     }
                     // Remove from UI regardless of API result
                     setAdminWarnings(prev => prev.filter(x => x.id !== w.id));

@@ -112,18 +112,17 @@ const SubscriptionCheckout = () => {
               Full_Name: currentParent.Full_Name,
               Email: currentParent.Email,
               Location: currentParent.Location,
-              Password: currentParent.Password,
               Phone: phoneInt,
               SID: plan.planId,
               B_ID: currentParent.B_ID || null,
               CT_ID: currentParent.CT_ID || null,
             }
           );
-          console.log('✅ Subscription saved — SID', plan.planId, 'linked to parent', parentId);
+
         }
       }
     } catch (err) {
-      console.error('❌ Failed to save subscription:', err.response?.data || err.message);
+
     }
 
     // Show success screen, then navigate after 2.5 s

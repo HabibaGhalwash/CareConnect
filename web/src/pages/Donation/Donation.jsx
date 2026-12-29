@@ -1,3 +1,4 @@
+import ListingImage from '../../components/ListingImage';
 /*
  * Donation.jsx — CareConnect Donation Center Page
  *
@@ -130,7 +131,7 @@ const Donation = () => {
 
       setError(null);
     } catch (err) {
-      console.error('Error fetching items:', err);
+      console.error('Error fetching items:');
       setError('Failed to load donation items');
     } finally {
       setLoading(false);
@@ -167,7 +168,7 @@ const Donation = () => {
 
       alert("Listing deleted successfully.");
     } catch (err) {
-      console.error("Delete error:", err);
+      console.error("Delete error:");
       alert("Failed to delete item.");
     }
   };
@@ -438,7 +439,7 @@ const Donation = () => {
                             marginBottom: '12px',
                           }}
                         >
-                          <img
+                          <ListingImage
                             src={
                               item.Image
                                 ? `${API_BASE}/images/${item.Image}`

@@ -1,148 +1,169 @@
-const express = require('express');
-const mysql = require('mysql');
-const http = require('http');
+require("dotenv").config();
+if (
+  process.env.NODE_ENV === "production" &&
+  (!process.env.FRONTEND_URL?.startsWith("https://") ||
+    !process.env.SUPABASE_URL?.startsWith("https://") ||
+    !process.env.SUPABASE_SECRET_KEY)
+)
+  throw Error(
+    "Production requires HTTPS frontend and private storage configuration",
+  );
+const express = require("express");
 const cors = require("cors");
-const { Server } = require('socket.io');
-const multer = require('multer');
-const path = require('path');
-
+const { rateLimit } = require("express-rate-limit");
+const { Server } = require("socket.io");
+const { MulterError } = require("multer");
+const pool = require("./config/postgres");
+const auth = require("./auth");
+const files = require("./files");
+const { policy, validate } = require("./policy");
+const origin = process.env.FRONTEND_URL;
+if (!origin || new URL(origin).origin !== origin || !process.env.DATABASE_URL)
+  throw Error("Configure FRONTEND_URL and DATABASE_URL");
 const app = express();
-const server = http.createServer(app);
-
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-}));
-app.use(express.json());
-
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-app.use('/images', express.static('images'));
-
-// ✅ SOCKET.IO
-const io = new Server(server, {
-  cors: {
-    origin: "*", // Allow all for local dev
-    methods: ["GET", "POST"]
-  }
+const server = require("node:http").createServer(app);
+const wrap = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
+app.disable("x-powered-by");
+app.enable("case sensitive routing");
+app.set("query parser", "simple");
+app.set("json replacer", (key, value) =>
+  key.toLowerCase() === "password" ? undefined : value,
+);
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
+app.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (req.headers.origin && req.headers.origin !== origin)
+    return res.sendStatus(403);
+  next();
 });
-
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-}));
-
-app.use(express.json());
-
-// ✅ FILE STORAGE (MULTER)
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'uploads/');
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname) || '.m4a';
-    cb(null, Date.now() + ext);
-  }
-});
-
-const upload = multer({ storage });
-
-// ✅ SERVE AUDIO FILES
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-// ✅ AUDIO UPLOAD ROUTE
-app.post('/upload-audio', upload.single('audio'), (req, res) => {
-  const host = req.get('host'); // Dynamically get the host:port
-  const fileUrl = `http://${host}/uploads/${req.file.filename}`;
-  res.json({ url: fileUrl });
-});
-
-// ✅ SOCKET.IO LOGIC
-io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
-
-  socket.on('sendMessage', (msg) => {
-    io.emit('receiveMessage', msg); // broadcast to all
+app.use(cors({ origin, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] }));
+const limit = (n) =>
+  rateLimit({
+    windowMs: 60000,
+    limit: n,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
   });
-
-  socket.on('disconnect', () => {
-    console.log('User disconnected');
-  });
-});
-const adminRouter = require('./modules/admin/admin.service');
-app.use('/modules/admin', adminRouter);
-
-const bookingRouter = require('./modules/booking/booking.service');
-app.use('/modules/booking', bookingRouter);
-
-const childRouter = require('./modules/child/child.service');
-app.use('/modules/child', childRouter);
-
-const communicationtoolRouter = require('./modules/communicationtool/communicationtool.service');
-app.use('/modules/communicationtool', communicationtoolRouter);
-
-const communityRouter = require('./modules/community/community.service');
-app.use('/modules/community', communityRouter);
-
-const market_placeRouter = require('./modules/market_place/market_place.service');
-app.use('/modules/market_place', market_placeRouter);
-
-const parentRouter = require('./modules/parent/parent.service');
-app.use('/modules/parent', parentRouter);
-
-const shadow_teacherRouter = require('./modules/shadow_teacher/shadow_teacher.service');
-app.use('/modules/shadow_teacher', shadow_teacherRouter);
-
-const schoolRouter = require('./modules/school/school.service');
-app.use('/modules/school', schoolRouter);
-
-const special_need_typeRouter = require('./modules/special_need_type/special_need_type.service');
-app.use('/modules/special_need_type', special_need_typeRouter);
-
-const child_snRouter = require('./modules/child_sn/child_sn.service');
-app.use('/modules/child_sn', child_snRouter);
-
-const staffRouter = require('./modules/staff/staff.service');
-app.use('/modules/staff', staffRouter);
-
-const subscriptionRouter = require('./modules/subscription/subscription.service');
-app.use('/modules/subscription', subscriptionRouter);
-
-const therapistRouter = require('./modules/therapist/therapist.service');
-app.use('/modules/therapist', therapistRouter);
-
-const therapy_sessionRouter = require('./modules/therapy_session/therapy_session.service');
-app.use('/modules/therapy_session', therapy_sessionRouter);
-// Create MySQL connection
-const db = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-});
-
-// Connect to MySQL
-db.connect((err) => {
-  if (err) {
-    console.error('MySQL connection failed:', err.message);
-    return;
+app.use(limit(300));
+app.use("/auth", limit(12));
+app.use(["/upload-audio", "/upload-attachment"], limit(12));
+const registrations = limit(10);
+app.use((req, res, next) =>
+  req.method === "POST" &&
+  /^\/modules\/(parent|therapist|shadow_teacher)\//.test(req.path)
+    ? registrations(req, res, next)
+    : next(),
+);
+app.use(validate, express.json({ limit: "64kb" }));
+app.get("/", (req, res) => res.send("Server is running successfully"));
+app.get("/health/db", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok", database: "postgresql" });
+  } catch {
+    res.status(503).json({ status: "error" });
   }
-  console.log('MySQL connected');
 });
-
-app.get("/createdb", (req, res) => {
-  const sql = "CREATE DATABASE IF NOT EXISTS nodemysql";
-  db.query(sql, (err) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).send("Error: " + err.message);
+app.post("/auth/login", wrap(auth.login));
+app.post("/auth/application", auth.application);
+app.use(
+  wrap(async (req, res, next) => {
+    const header = req.get("Authorization");
+    if (header) {
+      req.user = await auth.authenticate(
+        header.startsWith("Bearer ") ? header.slice(7) : "",
+      );
+      if (!req.user) return res.sendStatus(401);
     }
-    res.send("Database 'nodemysql' created.");
+    next();
+  }),
+);
+app.get("/:folder(images|uploads)/:name", wrap(files.file));
+app.post(
+  ["/upload-audio", "/upload-attachment"],
+  wrap(async (req, res) => {
+    if (req.user?.role !== "parent")
+      return res.sendStatus(req.user ? 403 : 401);
+    const field = req.path === "/upload-audio" ? "audio" : "attachment";
+    await files.parse(req, res, field);
+    if (!req.file) return res.sendStatus(400);
+    res.json({ url: await files.save(req, field, "uploads") });
+  }),
+);
+app.use("/modules", wrap(policy));
+for (const table of Object.keys(require("./config/schema-map.json"))) {
+  const name = table === "communication_tool" ? "communicationtool" : table;
+  app.use(
+    "/modules/" + name,
+    require("./modules/" + name + "/" + name + ".service"),
+  );
+}
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status =
+    err instanceof MulterError
+      ? err.code === "LIMIT_FILE_SIZE"
+        ? 413
+        : 400
+      : err.status === 400
+        ? 400
+        : err.status === 413
+          ? 413
+          : 500;
+  res.status(status).json({
+    Status: "Error",
+    Message: status === 500 ? "Request failed" : "Invalid input",
   });
 });
-app.get('/', (req, res) => {
-  res.send('Server is running successfully');
+const io = new Server(server, {
+  cors: { origin },
+  allowRequest: (req, cb) => cb(null, req.headers.origin === origin),
+  maxHttpBufferSize: 16384,
 });
-const PORT = 8080
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running at http://0.0.0.0:${PORT}`);
+io.use(async (socket, next) => {
+  try {
+    const user = await auth.authenticate(socket.handshake.auth.token);
+    if (user?.role === "parent") {
+      socket.data.user = user;
+      return next();
+    }
+  } catch {}
+  next(Error("Unauthorized"));
 });
+io.on("connection", (socket) => {
+  const user = socket.data.user;
+  const expiry = setTimeout(
+    () => socket.disconnect(true),
+    Math.max(0, user.exp * 1000 - Date.now()),
+  );
+  socket.on("disconnect", () => clearTimeout(expiry));
+  let last = 0;
+  socket.on("sendMessage", async (msg) => {
+    if (Date.now() - last < 500 || !Number.isSafeInteger(msg?.id)) return;
+    last = Date.now();
+    try {
+      const {
+        rows: [row],
+      } = await pool.query(
+        'SELECT c."Content",p."Full_Name" FROM community c JOIN parent p ON p."P_ID"=c."P_ID" WHERE c."C_ID"=$1 AND c."P_ID"=$2',
+        [msg.id, user.id],
+      );
+      if (!row || row.Content.startsWith("ADMIN_WARNING:")) return;
+      const audio = row.Content.startsWith("AUDIO:");
+      io.emit("receiveMessage", {
+        id: msg.id,
+        senderId: user.id,
+        senderName: row.Full_Name,
+        type: audio ? "audio" : "text",
+        text: row.Content,
+        audioUrl: audio ? row.Content.slice(6) : null,
+      });
+    } catch {
+      socket.disconnect(true);
+    }
+  });
+});
+const PORT = process.env.PORT || 8080;
+if (require.main === module) server.listen(PORT, "0.0.0.0");
+module.exports = { server, io };

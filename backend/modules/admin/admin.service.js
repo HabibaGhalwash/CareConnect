@@ -1,10 +1,5 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 // Connect to Database
 const con = require('../../config/db');
@@ -32,16 +27,15 @@ router.get('/Admin', (req, res) => {
   
     con.query(sql, params, function (err, result, fields) {
       if (err) {
-        console.error('DB query failed:', err.message);
+
         return res.status(500).json({ error: err.message });
       }
       res.json(result);
-      console.log(result);
+
     });
   });
 // POST /Admin to create a new admin record
 router.post('/Admin', (req, res) => {
-  console.log("Post Request Received", req.body);
 
   const { Admin_ID, Email, Password} = req.body || {};
 
@@ -55,18 +49,18 @@ router.post('/Admin', (req, res) => {
 
   con.query(sql, [Admin_ID, Email, Password], function (err, result, fields) {
     if (err) {
-      console.error("Insert failed:", err.message);
+
       return res.status(500).json({ Status: "Error", Message: err.message });
     }
     res.json({ Status: "OK", Message: "Record Added Successfully with Id " + result.insertId });
-    console.log("Record Added " + result.insertId);
+
   });
 });
 //del
 router.delete('/Admin',(req,res)=>{
   var Admin_ID= req.query.id;
   con.query("DELETE FROM Admin where Admin_ID = ?", [Admin_ID], function (err, result, fields) {
-    if (err) throw err;
+    if (err) return res.status(500).json({Status:'Error', Message:'Database error'});
     if (result.affectedRows === 0) {
         return res.status(404).json({
           Status: "Not Found",
@@ -74,12 +68,12 @@ router.delete('/Admin',(req,res)=>{
         });
       }
     res.json({"Status":"OK", "Message" : "Record Id ["+req.query.id+"] deleted Successfully"});
-    console.log("Delete Request Received for record ["+req.query.id+"] received");
+
   });
 });
 //put
 router.put('/Admin', (req, res) => {
-  console.log("PUT Request Received");
+
   var Admin_ID = req.query.id;
 
   con.query(
@@ -91,7 +85,7 @@ router.put('/Admin', (req, res) => {
     ],
     function (err, result, fields) {
       if (err) {
-        console.error("Update failed:", err.message);
+
         return res.status(500).json({ "Status": "Error", "Message": err.message });
       }
        if (result.affectedRows === 0) {
@@ -108,7 +102,7 @@ router.put('/Admin', (req, res) => {
         });
       }
        return res.json({ "Status": "OK", "Message": "Record Id [" + Admin_ID + "] is Updated Successfully" });
-      console.log("Record Id [" + Admin_ID + "] is Updated Successfully");
+
     }
   );
 });
@@ -126,12 +120,11 @@ router.get('/search', (req, res) => {
               res.json({ "Status": "Error", "Message": err });
           } else {
               res.json(result);
-              console.log(result);
+
           }
       }
   );
 
-  console.log('Incoming SEARCH Request - keyword:', keyword, 'keyvalue:', keyvalue);
 });
 
 module.exports = router;

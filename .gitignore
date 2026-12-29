@@ -1,4 +1,5 @@
 # Dependencies
+.env
 node_modules/
 
 # Build output
@@ -39,3 +40,16 @@ yarn-error.log*
 *.temp
 backend/uploads/
 web/src/assets/src.zip
+
+# Database exports, private files and migration inputs
+*.sql*
+*.dump*
+*.backup
+*.csv
+*.pdf
+*.doc*
+*.xlsx
+*.zip
+private/
+documents/
+backend/images/

@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import FileUpload from '../FileUpload/FileUpload';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { API_BASE } from '../../services/api';
+import { API_BASE, startSession } from '../../services/api';
 import './SignupForm.css';
 
 const SPECIALIZATIONS = [
@@ -52,7 +52,6 @@ const ParentForm = () => {
         Phone: form.phone,
       };
 
-      console.log('Sending signup request with data:', newParent);
 
       const res = await axios.post(
         `${API_BASE}/modules/parent/parent`,
@@ -62,7 +61,6 @@ const ParentForm = () => {
         }
       );
 
-      console.log('Signup response:', res.data);
 
       if (res.data && res.data.Status === 'OK' && res.data.P_ID) {
         const parentData = {
@@ -71,19 +69,18 @@ const ParentForm = () => {
           Email: res.data.Email,
           Location: res.data.Location,
           Phone: res.data.Phone,
-          Password: res.data.Password,
         };
 
+        startSession(res.data);
         localStorage.setItem('parent', JSON.stringify(parentData));
         localStorage.setItem('isLoggedIn', 'true');
 
-        console.log('✅ Parent account created:', parentData);
         navigate('/child-info', { state: { parentId: res.data.P_ID } });
       } else {
         setError(res.data?.Message || 'Signup failed. Please try again.');
       }
     } catch (err) {
-      console.error('Signup error:', err);
+
       const errorMsg =
         err.response?.data?.Message ||
         err.message ||
@@ -241,14 +238,12 @@ const SpecialistForm = () => {
         return;
       }
 
-      console.log('📤 Submitting to:', apiUrl);
 
+      const { data } = await axios.post(API_BASE + '/auth/application', { Email: form.email, role: apiUrl.split('/').pop() });
       const res = await axios.post(apiUrl, payload, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        headers: { 'X-Application': data.ticket },
       });
 
-
-      console.log('✅ Response:', res.data);
 
       if (res.data && res.data.Status === 'OK') {
         setSubmittedType(form.specialization);
@@ -257,8 +252,8 @@ const SpecialistForm = () => {
         setError(res.data?.Message || 'Application submission failed.');
       }
     } catch (err) {
-      console.error('❌ Error:', err);
-      console.error('Error response:', err.response?.data);
+
+
       setError(
         err.response?.data?.Message ||
         err.message ||

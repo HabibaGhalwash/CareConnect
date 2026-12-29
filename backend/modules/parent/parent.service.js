@@ -1,25 +1,8 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
 
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
-
 // Connect to Database
 const con = require('../../config/db');
-
-// Ensure parent foreign-key columns can stay empty on initial insert.
-con.query(
-  "ALTER TABLE parent MODIFY SID INT NULL, MODIFY B_ID INT NULL, MODIFY CT_ID INT NULL",
-  (err) => {
-    if (err) {
-      console.warn('Unable to alter parent table columns to NULL:', err.message);
-    } else {
-      console.log('Parent table foreign keys allowed to be NULL.');
-    }
-  }
-);
 
 router.get('/', (req, res) => {
   res.status(200).send("<H1>Welcome TO parent.service.js Server</H1>");
@@ -45,7 +28,7 @@ router.get('/parent', (req, res) => {
 
   con.query(sql, params, function (err, result, fields) {
     if (err) {
-      console.error('DB query failed:', err.message);
+
       return res.status(500).json({ 
         Status: "Error",
         Message: err.message 
@@ -53,19 +36,18 @@ router.get('/parent', (req, res) => {
     }
     // Always return array
     res.json(Array.isArray(result) ? result : []);
-    console.log('Fetched parents:', result);
+
   });
 });
 
 // POST /parent to create a new record (SIGNUP)
 router.post('/parent', (req, res) => {
-  console.log("POST /parent - Signup Request Received", req.body);
-  
+
   const { Full_Name, Email, Location, Password, Phone, SID, B_ID, CT_ID } = req.body || {};
 
   // Validation
   if (!Full_Name || !Email || !Location || !Password || !Phone) {
-    console.error('Missing required fields:', { Full_Name, Email, Location, Password, Phone });
+
     return res.status(400).json({ 
       Status: "Error", 
       Message: "Full_Name, Email, Location, Password and Phone are required" 
@@ -75,7 +57,7 @@ router.post('/parent', (req, res) => {
   // Check if email already exists
   con.query("SELECT P_ID FROM parent WHERE Email = ?", [Email], (checkErr, checkResult) => {
     if (checkErr) {
-      console.error('Email check failed:', checkErr.message);
+
       return res.status(500).json({ 
         Status: "Error", 
         Message: checkErr.message 
@@ -83,7 +65,7 @@ router.post('/parent', (req, res) => {
     }
 
     if (checkResult && checkResult.length > 0) {
-      console.warn('Email already exists:', Email);
+
       return res.status(400).json({ 
         Status: "Error", 
         Message: "Email already registered" 
@@ -105,15 +87,13 @@ router.post('/parent', (req, res) => {
 
     con.query(sql, values, function (err, result, fields) {
       if (err) {
-        console.error("Insert failed:", err.message);
+
         return res.status(500).json({ 
           Status: "Error", 
           Message: err.message 
         });
       }
 
-      console.log("✅ Record Added - P_ID:", result.insertId);
-      
       // Return full parent data including P_ID
       res.status(201).json({
         Status: "OK",
@@ -123,61 +103,10 @@ router.post('/parent', (req, res) => {
         Email: Email,
         Location: Location,
         Phone: Phone,
-        Password: Password
+        token: require("../../auth").issue("parent", result.insertId)
       });
     });
   });
-});
-
-// GET /parent/login - Login endpoint
-router.get('/login', (req, res) => {
-  console.log("GET /login - Login Request for:", req.query.Email);
-  
-  const { Email, Password } = req.query;
-
-  if (!Email || !Password) {
-    return res.status(400).json({
-      Status: "Error",
-      Message: "Email and Password are required"
-    });
-  }
-
-  con.query(
-    "SELECT * FROM parent WHERE Email = ? AND Password = ?",
-    [Email, Password],
-    function (err, result, fields) {
-      if (err) {
-        console.error('Login query failed:', err.message);
-        return res.status(500).json({
-          Status: "Error",
-          Message: err.message
-        });
-      }
-
-      if (!result || result.length === 0) {
-        console.warn("Login failed for email:", Email);
-        return res.status(401).json({
-          Status: "Error",
-          Message: "Authentication Failed, Check Email or Password...!!!"
-        });
-      }
-
-      // ✅ Return actual parent data
-      const parent = result[0];
-      console.log("✅ Login successful for:", parent.Full_Name);
-      
-      res.json({
-        Status: "OK",
-        Message: "Logged In Successfully",
-        P_ID: parent.P_ID,
-        Full_Name: parent.Full_Name,
-        Email: parent.Email,
-        Location: parent.Location,
-        Phone: parent.Phone,
-        Password: parent.Password
-      });
-    }
-  );
 });
 
 // DELETE /parent?id=X
@@ -193,7 +122,7 @@ router.delete('/parent', (req, res) => {
 
   con.query("DELETE FROM parent WHERE P_ID = ?", [P_ID], function (err, result, fields) {
     if (err) {
-      console.error('Delete failed:', err.message);
+
       return res.status(500).json({
         Status: "Error",
         Message: err.message
@@ -207,7 +136,6 @@ router.delete('/parent', (req, res) => {
       });
     }
 
-    console.log("✅ Delete Request Received for record [" + P_ID + "]");
     res.json({
       Status: "OK",
       Message: "Record Id [" + P_ID + "] deleted Successfully"
@@ -217,8 +145,7 @@ router.delete('/parent', (req, res) => {
 
 // PUT /parent?id=X - Update parent
 router.put('/parent', (req, res) => {
-  console.log("PUT /parent - Update Request Received");
-  
+
   const P_ID = req.query.id;
 
   if (!P_ID) {
@@ -229,7 +156,7 @@ router.put('/parent', (req, res) => {
   }
 
   con.query(
-    "UPDATE parent SET Full_Name = ?, Email = ?, Location = ?, Password = ?, Phone = ?, SID = ?, B_ID = ?, CT_ID = ? WHERE P_ID = ?",
+    "UPDATE parent SET Full_Name = ?, Email = ?, Location = ?, Password = COALESCE(?, Password), Phone = ?, SID = COALESCE(?, SID), B_ID = COALESCE(?, B_ID), CT_ID = COALESCE(?, CT_ID) WHERE P_ID = ?",
     [
       req.body.Full_Name,
       req.body.Email,
@@ -243,7 +170,7 @@ router.put('/parent', (req, res) => {
     ],
     function (err, result, fields) {
       if (err) {
-        console.error("Update failed:", err.message);
+
         return res.status(500).json({
           Status: "Error",
           Message: err.message
@@ -264,7 +191,6 @@ router.put('/parent', (req, res) => {
         });
       }
 
-      console.log("✅ Record Id [" + P_ID + "] is Updated Successfully");
       return res.json({
         Status: "OK",
         Message: "Record Id [" + P_ID + "] is Updated Successfully"
@@ -289,7 +215,7 @@ router.get('/search', (req, res) => {
     [keyvalue],
     function (err, result, fields) {
       if (err) {
-        console.error('Search failed:', err.message);
+
         return res.status(500).json({
           Status: "Error",
           Message: err.message
@@ -297,7 +223,7 @@ router.get('/search', (req, res) => {
       }
 
       res.json(Array.isArray(result) ? result : []);
-      console.log('Search result:', result);
+
     }
   );
 });

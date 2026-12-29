@@ -78,7 +78,7 @@ const Therapist = () => {
         const res = await axios.get(`${API_BASE}/modules/therapist/therapist`);
         setTherapists(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
-        console.error('Error fetching therapists:', err);
+        console.error('Error fetching therapists:');
         setError('Failed to load therapists. Please try again later.');
       } finally {
         setLoading(false);

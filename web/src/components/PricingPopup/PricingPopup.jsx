@@ -55,7 +55,7 @@ const PricingPopup = ({ onClose, onSubscribe }) => {
         );
       })
       .catch((err) => {
-        console.error('Failed to fetch subscription plans:', err);
+        console.error('Failed to fetch subscription plans:');
         setPlans([]);
       })
       .finally(() => setLoading(false));

@@ -1,9 +1,6 @@
 const express = require('express');
 const router = express.Router();
 
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
-
 const con = require('../../config/db');
 
 router.get('/', (req, res) => {
@@ -66,7 +63,7 @@ router.get('/therapy_session', (req, res) => {
 
   con.query(sql, params, function (err, result) {
     if (err) {
-      console.error('DB query failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -79,7 +76,6 @@ router.get('/therapy_session', (req, res) => {
 
 /* POST create therapist note */
 router.post('/therapy_session', (req, res) => {
-  console.log('POST Therapy Session Request Received', req.body);
 
   const { T_ID, P_ID, B_ID, Notes } = req.body || {};
 
@@ -103,7 +99,7 @@ router.post('/therapy_session', (req, res) => {
 
   con.query(sql, [T_ID, P_ID, B_ID, Notes], function (err) {
     if (err) {
-      console.error('Insert failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -119,7 +115,6 @@ router.post('/therapy_session', (req, res) => {
 
 /* PUT update therapist note by T_ID + P_ID + B_ID */
 router.put('/therapy_session', (req, res) => {
-  console.log('PUT Therapy Session Request Received');
 
   const { T_ID, P_ID, B_ID } = req.query;
   const { Notes } = req.body || {};
@@ -146,7 +141,7 @@ router.put('/therapy_session', (req, res) => {
 
   con.query(sql, [Notes, T_ID, P_ID, B_ID], function (err, result) {
     if (err) {
-      console.error('Update failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -192,21 +187,21 @@ router.put('/therapy-session-note', (req, res) => {
 
   // If we have a valid positive B_ID, upsert by B_ID
   if (bIdNum > 0) {
-    const checkSql = 'SELECT TS_ID FROM therapy_session WHERE B_ID = ?';
+    const checkSql = 'SELECT TS_ID FROM therapy_session WHERE B_ID = ? AND T_ID = ?';
 
-    con.query(checkSql, [bIdNum], function (checkErr, rows) {
+    con.query(checkSql, [bIdNum, tIdNum], function (checkErr, rows) {
       if (checkErr) {
-        console.error('Check therapy session failed:', checkErr.message);
+
         return res.status(500).json({ Status: 'Error', Message: checkErr.message });
       }
 
       if (rows.length > 0) {
         con.query(
-          'UPDATE therapy_session SET Notes = ?, T_ID = ?, P_ID = COALESCE(?, P_ID) WHERE B_ID = ?',
-          [Notes, tIdNum, pIdNum, bIdNum],
+          'UPDATE therapy_session SET Notes = ?, T_ID = ?, P_ID = COALESCE(?, P_ID) WHERE B_ID = ? AND T_ID = ?',
+          [Notes, tIdNum, pIdNum, bIdNum, tIdNum],
           function (err) {
             if (err) {
-              console.error('Update therapist note failed:', err.message);
+
               return res.status(500).json({ Status: 'Error', Message: err.message });
             }
             return res.json({ Status: 'OK', Message: 'Therapist note updated successfully' });
@@ -218,7 +213,7 @@ router.put('/therapy-session-note', (req, res) => {
           [tIdNum, pIdNum, bIdNum, Notes],
           function (err) {
             if (err) {
-              console.error('Insert therapist note failed:', err.message);
+
               return res.status(500).json({ Status: 'Error', Message: err.message });
             }
             return res.json({ Status: 'OK', Message: 'Therapist note saved successfully' });
@@ -233,7 +228,7 @@ router.put('/therapy-session-note', (req, res) => {
 
     con.query(checkSql, [tIdNum, pIdNum], function (checkErr, rows) {
       if (checkErr) {
-        console.error('Check therapy session failed:', checkErr.message);
+
         return res.status(500).json({ Status: 'Error', Message: checkErr.message });
       }
 
@@ -265,7 +260,7 @@ router.put('/therapy-session-note', (req, res) => {
       [tIdNum, Notes],
       function (err) {
         if (err) {
-          console.error('Insert therapist note (no B_ID/P_ID) failed:', err.message);
+
           return res.status(500).json({ Status: 'Error', Message: err.message });
         }
         return res.json({ Status: 'OK', Message: 'Therapist note saved successfully' });
@@ -292,7 +287,7 @@ router.delete('/therapy_session', (req, res) => {
 
   con.query(sql, [T_ID, P_ID, B_ID], function (err, result) {
     if (err) {
-      console.error('Delete failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message

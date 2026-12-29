@@ -89,7 +89,7 @@ const ShadowTeacherProfile = () => {
 
         setTeacher(record || null);
       } catch (err) {
-        console.error(err);
+        console.error('Request failed');
         setTeacher(null);
       } finally {
         setLoading(false);
@@ -124,14 +124,13 @@ const ShadowTeacherProfile = () => {
           `${API_BASE}/modules/child/search?keyword=P_ID&keyvalue=${parentId}`
         );
 
-        console.log('✅ Children fetched:', response.data);
         setChildren(Array.isArray(response.data) ? response.data : []);
 
         if (Array.isArray(response.data) && response.data.length > 0) {
           setSelectedChild(response.data[0].Child_ID);
         }
       } catch (err) {
-        console.error('❌ Error fetching children:', err);
+        console.error('❌ Error fetching children:');
         setChildrenError('Failed to load your children.');
       } finally {
         setLoadingChildren(false);

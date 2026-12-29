@@ -1,10 +1,5 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 // Connect to Database
 const con = require('../../config/db');
@@ -32,17 +27,16 @@ router.get('/subscription', (req, res) => {
   
     con.query(sql, params, function (err, result, fields) {
       if (err) {
-        console.error('DB query failed:', err.message);
+
         return res.status(500).json({ error: err.message });
       }
       res.json(result);
-      console.log(result);
+
     });
   });
    // POST /subscription to create a new record
 router.post('/subscription', (req, res) => {
-    console.log("Post Request Received", req.body);
-  
+
     const { SID,Offer_Details, Price } = req.body || {};
   
     if (!SID || !Offer_Details || !Price) {
@@ -55,18 +49,18 @@ router.post('/subscription', (req, res) => {
   
     con.query(sql, [SID,Offer_Details, Price], function (err, result, fields) {
       if (err) {
-        console.error("Insert failed:", err.message);
+
         return res.status(500).json({ Status: "Error", Message: err.message });
       }
       res.json({ Status: "OK", Message: "Record Added Successfully with Id " + result.insertId });
-      console.log("Record Added " + result.insertId);
+
     });
   });
   //del
   router.delete('/subscription',(req,res)=>{
     var SID= req.query.id;
     con.query("DELETE FROM subscription where SID = ?", [SID], function (err, result, fields) {
-      if (err) throw err;
+      if (err) return res.status(500).json({Status:'Error', Message:'Database error'});
       if (result.affectedRows === 0) {
         return res.status(404).json({
           Status: "Not Found",
@@ -74,12 +68,12 @@ router.post('/subscription', (req, res) => {
         });
       }
       res.json({"Status":"OK", "Message" : "Record Id ["+req.query.id+"] deleted Successfully"});
-      console.log("Delete Request Received for record ["+req.query.id+"] received");
+
     });
   });
   //put
   router.put('/subscription', (req, res) => {
-    console.log("PUT Request Received");
+
     var SID = req.query.id;
   
     con.query(
@@ -91,7 +85,7 @@ router.post('/subscription', (req, res) => {
       ],
       function (err, result, fields) {
         if (err) {
-          console.error("Update failed:", err.message);
+
           return res.status(500).json({ "Status": "Error", "Message": err.message });
         }
          if (result.affectedRows === 0) {
@@ -108,15 +102,15 @@ router.post('/subscription', (req, res) => {
         });
       }
        return res.json({ "Status": "OK", "Message": "Record Id [" + SID + "] is Updated Successfully" });
-        console.log("Record Id [" + SID + "] is Updated Successfully");
+
       }
     );
   });
   //SEARCH
 router.get('/search', (req, res) => {
-  keyword = req.query.keyword;
-  keyvalue = req.query.keyvalue;
-  sort = req.query.sort;
+  const keyword = req.query.keyword;
+  const keyvalue = req.query.keyvalue;
+  const sort = req.query.sort;
 
   con.query(
       "SELECT * FROM subscription where " + keyword + " = ? order by SID  " + sort,
@@ -126,12 +120,11 @@ router.get('/search', (req, res) => {
               res.json({ "Status": "Error", "Message": err });
           } else {
               res.json(result);
-              console.log(result);
+
           }
       }
   );
 
-  console.log('Incoming SEARCH Request');
 });
 
 module.exports = router;

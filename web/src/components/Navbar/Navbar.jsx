@@ -20,7 +20,7 @@ const Navbar = () => {
   const appendPId = (path) => {
     const params = new URLSearchParams(window.location.search);
     const pId = params.get('parentId');
-    if (!pId) return path;
+    if (!/^\d+$/.test(pId)) return path;
     const separator = path.includes('?') ? '&' : '?';
     return `${path}${separator}parentId=${pId}`;
   };
@@ -32,13 +32,7 @@ const Navbar = () => {
       const urlPId = params.get('parentId');
       const currentParent = JSON.parse(localStorage.getItem('parent'));
 
-      if (urlPId && (!currentParent || String(currentParent.P_ID) !== String(urlPId))) {
-        console.log('🔄 Syncing mobile identity for P_ID:', urlPId);
-
-        // Initial set to allow immediate access
-        localStorage.setItem('parent', JSON.stringify({ P_ID: urlPId }));
-        localStorage.setItem('isLoggedIn', 'true');
-        setIsLoggedIn(true);
+      if (sessionStorage.getItem("accessToken") && /^\d+$/.test(urlPId) && (!currentParent || String(currentParent.P_ID) !== String(urlPId))) {
 
         // Fetch full info to get name, initials, etc.
         try {
@@ -49,7 +43,7 @@ const Navbar = () => {
             window.dispatchEvent(new Event('userLogin'));
           }
         } catch (err) {
-          console.error('Error fetching full parent info during sync:', err);
+          console.error('Error fetching full parent info during sync:');
         }
       }
     };
@@ -57,7 +51,7 @@ const Navbar = () => {
     syncIdentity();
 
     // Check if user is logged in from localStorage
-    const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    const loggedIn = Boolean(sessionStorage.getItem('accessToken')) && localStorage.getItem('isLoggedIn') === 'true';
     setIsLoggedIn(loggedIn);
 
     // Get initials from parent data
@@ -79,9 +73,8 @@ const Navbar = () => {
           }
         }
       } catch (e) {
-        console.error('Error parsing parent data:', e);
+        console.error('Error parsing parent data:');
       }
-      console.log('Updated initials:', initials);
       setUserInitials(initials);
     };
 
@@ -89,7 +82,7 @@ const Navbar = () => {
 
     // Listen for storage changes (logout from other tab/component)
     const handleStorageChange = () => {
-      const updatedLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      const updatedLoggedIn = Boolean(sessionStorage.getItem('accessToken')) && localStorage.getItem('isLoggedIn') === 'true';
       setIsLoggedIn(updatedLoggedIn);
       updateInitials();
     };
@@ -103,7 +96,7 @@ const Navbar = () => {
     // Listen for custom login event
     const handleLogin = () => {
       updateInitials();
-      const loggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      const loggedIn = Boolean(sessionStorage.getItem('accessToken')) && localStorage.getItem('isLoggedIn') === 'true';
       setIsLoggedIn(loggedIn);
     };
 

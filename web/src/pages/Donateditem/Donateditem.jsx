@@ -1,3 +1,4 @@
+import ListingImage from '../../components/ListingImage';
 /*
  * DonatedItem.jsx — CareConnect Donated Item Details Page
  *
@@ -81,7 +82,7 @@ const DonatedItem = () => {
       itemFromStorage = JSON.parse(stored);
     }
   } catch (e) {
-    console.error("Error parsing storage:", e);
+    console.error("Error parsing storage:");
   }
 
   /*
@@ -104,7 +105,7 @@ const DonatedItem = () => {
             setItemFromApi(res.data[0]);
           }
         } catch (err) {
-          console.error("Error fetching item by ID:", err);
+          console.error("Error fetching item by ID:");
         } finally {
           setLoading(false);
         }
@@ -224,7 +225,7 @@ const DonatedItem = () => {
         navigate("/Donation");
       }, 800);
     } catch (err) {
-      console.error("Error confirming item selection:", err);
+      console.error("Error confirming item selection:");
       alert("Failed to confirm selection. Please try again.");
     } finally {
       setSelecting(false);
@@ -250,7 +251,7 @@ const DonatedItem = () => {
           <div className="donated-item__card">
             {/* Item image */}
             <div className="donated-item__image-wrapper">
-              <img
+              <ListingImage
                 src={
                   displayItem.Image
                     ? `${API_BASE}/images/${displayItem.Image}`

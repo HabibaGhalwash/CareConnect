@@ -1,0 +1,179 @@
+{
+  "admin": {
+    "columns": [
+      "Admin_ID",
+      "Email",
+      "Password"
+    ],
+    "pk": "Admin_ID"
+  },
+  "booking": {
+    "columns": [
+      "B_ID",
+      "Session_type",
+      "Duration",
+      "Start_time",
+      "End_time",
+      "Date",
+      "Service_type",
+      "Booking_status",
+      "Session_price",
+      "Comission_amount",
+      "Provider_income",
+      "Visa",
+      "Instapay",
+      "ST_ID",
+      "Child_ID",
+      "Notes",
+      "T_ID",
+      "P_ID"
+    ],
+    "pk": "B_ID"
+  },
+  "child": {
+    "columns": [
+      "Child_ID",
+      "DOB",
+      "Name",
+      "Gender",
+      "Extra_Details",
+      "P_ID",
+      "B_ID"
+    ],
+    "pk": "Child_ID"
+  },
+  "child_sn": {
+    "columns": [
+      "CSN_ID",
+      "Child_ID",
+      "SNT_ID"
+    ],
+    "pk": "CSN_ID"
+  },
+  "communication_tool": {
+    "columns": [
+      "CT_ID",
+      "Phrase",
+      "Button_Label",
+      "Icon_Image"
+    ],
+    "pk": "CT_ID"
+  },
+  "community": {
+    "columns": [
+      "C_ID",
+      "Content",
+      "P_ID"
+    ],
+    "pk": "C_ID"
+  },
+  "market_place": {
+    "columns": [
+      "M_ID",
+      "Item_Name",
+      "Description",
+      "Years",
+      "Conditions",
+      "Phone",
+      "Image",
+      "Status",
+      "P_ID"
+    ],
+    "pk": "M_ID"
+  },
+  "parent": {
+    "columns": [
+      "P_ID",
+      "Full_Name",
+      "Email",
+      "Location",
+      "Password",
+      "Phone",
+      "SID",
+      "B_ID",
+      "CT_ID"
+    ],
+    "pk": "P_ID"
+  },
+  "school": {
+    "columns": [
+      "School_ID",
+      "Name",
+      "Address",
+      "Rating",
+      "Special_Need_Prog",
+      "Website_Link",
+      "Image",
+      "P_ID"
+    ],
+    "pk": "School_ID"
+  },
+  "shadow_teacher": {
+    "columns": [
+      "ST_ID",
+      "Experience",
+      "Hourly_Rate",
+      "Availability",
+      "Fullname",
+      "Qualification",
+      "Email",
+      "Password",
+      "CV",
+      "P_ID",
+      "Child_ID",
+      "Imagepath",
+      "Status"
+    ],
+    "pk": "ST_ID"
+  },
+  "special_need_type": {
+    "columns": [
+      "SNT_ID",
+      "Special_Need_Types"
+    ],
+    "pk": "SNT_ID"
+  },
+  "staff": {
+    "columns": [
+      "Staff_ID",
+      "Staff_type",
+      "T_ID",
+      "ST_ID"
+    ],
+    "pk": "Staff_ID"
+  },
+  "subscription": {
+    "columns": [
+      "SID",
+      "Offer_Details",
+      "Price"
+    ],
+    "pk": "SID"
+  },
+  "therapist": {
+    "columns": [
+      "T_ID",
+      "Fullname",
+      "Availability",
+      "Experience",
+      "Specialization",
+      "Hourly_Rate",
+      "Email",
+      "Password",
+      "CV",
+      "Imagepath",
+      "Status"
+    ],
+    "pk": "T_ID"
+  },
+  "therapy_session": {
+    "columns": [
+      "TS_ID",
+      "T_ID",
+      "P_ID",
+      "B_ID",
+      "Notes"
+    ],
+    "pk": "TS_ID"
+  }
+}

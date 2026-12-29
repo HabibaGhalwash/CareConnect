@@ -1,10 +1,5 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 // Connect to Database
 const con = require('../../config/db');
@@ -32,18 +27,17 @@ router.get('/community', (req, res) => {
   
     con.query(sql, params, function (err, result, fields) {
       if (err) {
-        console.error('DB query failed:', err.message);
+
         return res.status(500).json({ error: err.message });
       }
       res.json(result);
-      console.log(result);
+
     });
   });
 
 // POST /community to create a new record
 router.post('/community', (req, res) => {
-    console.log("Post Request Received", req.body);
-  
+
     const { Content, P_ID } = req.body || {};
   
     // ✅ Don't require C_ID - let database auto-generate it
@@ -58,7 +52,7 @@ router.post('/community', (req, res) => {
   
     con.query(sql, [Content, P_ID], function (err, result, fields) {
       if (err) {
-        console.error("Insert failed:", err.message);
+
         return res.status(500).json({ Status: "Error", Message: err.message });
       }
       // ✅ Return C_ID in response
@@ -68,7 +62,7 @@ router.post('/community', (req, res) => {
         C_ID: result.insertId,
         insertId: result.insertId
       });
-      console.log("Record Added with C_ID: " + result.insertId);
+
     });
   });
 
@@ -76,7 +70,7 @@ router.post('/community', (req, res) => {
 router.delete('/community', (req, res) => {
     var C_ID = req.query.id;
     con.query("DELETE FROM community WHERE C_ID = ?", [C_ID], function (err, result, fields) {
-      if (err) throw err;
+      if (err) return res.status(500).json({Status:'Error', Message:'Database error'});
       if (result.affectedRows === 0) {
         return res.status(404).json({
           Status: "Not Found",
@@ -84,13 +78,13 @@ router.delete('/community', (req, res) => {
         });
       }
       res.json({"Status":"OK", "Message" : "Record Id [" + C_ID + "] deleted Successfully"});
-      console.log("Delete Request Received for record [" + C_ID + "]");
+
     });
   });
 
 // PUT /community
 router.put('/community', (req, res) => {
-    console.log("PUT Request Received");
+
     var C_ID = req.query.id;
   
     con.query(
@@ -102,7 +96,7 @@ router.put('/community', (req, res) => {
       ],
       function (err, result, fields) {
         if (err) {
-          console.error("Update failed:", err.message);
+
           return res.status(500).json({ "Status": "Error", "Message": err.message });
         }
         if (result.affectedRows === 0) {
@@ -119,16 +113,16 @@ router.put('/community', (req, res) => {
           });
         }
         return res.json({ "Status": "OK", "Message": "Record Id [" + C_ID + "] is Updated Successfully" });
-        console.log("Record Id [" + C_ID + "] is Updated Successfully");
+
       }
     );
   });
 
 // SEARCH /community
 router.get('/search', (req, res) => {
-  keyword = req.query.keyword;
-  keyvalue = req.query.keyvalue;
-  sort = req.query.sort;
+  const keyword = req.query.keyword;
+  const keyvalue = req.query.keyvalue;
+  const sort = req.query.sort;
 
   con.query(
       "SELECT * FROM community WHERE " + keyword + " = ? ORDER BY C_ID " + sort,
@@ -138,12 +132,11 @@ router.get('/search', (req, res) => {
               res.json({ "Status": "Error", "Message": err });
           } else {
               res.json(result);
-              console.log(result);
+
           }
       }
   );
 
-  console.log('Incoming SEARCH Request');
 });
 
 module.exports = router;

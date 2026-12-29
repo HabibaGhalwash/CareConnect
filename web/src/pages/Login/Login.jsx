@@ -14,7 +14,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { API_BASE } from '../../services/api';
+import { API_BASE, startSession } from '../../services/api';
 import Navbar from '../../components/Navbar/Navbar';
 import Footer from '../../components/Footer/Footer';
 import './Login.css';
@@ -40,183 +40,24 @@ const Login = () => {
     setLoading(true);
 
     try {
-      /* =========================
-         1) Try Admin login first
-      ========================= */
-      try {
-        const adminRes = await axios.get(
-          `${API_BASE}/modules/Admin/search?keyword=Email&keyvalue=${encodeURIComponent(email)}`
-        );
-
-        console.log('Admin search response:', adminRes.data);
-
-        if (Array.isArray(adminRes.data) && adminRes.data.length > 0) {
-          const admin = adminRes.data[0];
-
-          if (String(admin.Password).trim() === String(password).trim()) {
-            const adminData = {
-              Admin_ID: admin.Admin_ID,
-              Email: admin.Email,
-              role: 'admin',
-            };
-
-            localStorage.setItem('admin', JSON.stringify(adminData));
-            localStorage.setItem('isLoggedIn', 'true');
-            localStorage.setItem('userRole', 'admin');
-
-            console.log('✅ Admin logged in:', adminData);
-            navigate('/admin-interface');
-            return;
-          }
-
-          setError('Invalid admin credentials. Please check your email and password.');
-          return;
-        }
-      } catch (adminErr) {
-        console.warn('Admin search error:', adminErr.message);
-        // Continue checking other user types.
+      const { data } = await axios.post(API_BASE + '/auth/login', { Email: email.trim(), Password: password });
+      if (!data.token) {
+        setError(data.Message);
+        return;
       }
-
-      /* =========================
-         2) Try Shadow Teacher login
-      ========================= */
-      try {
-        const stRes = await axios.get(
-          `${API_BASE}/modules/shadow_teacher/login?Email=${encodeURIComponent(email)}&Password=${encodeURIComponent(password)}`
-        );
-
-        console.log('Shadow teacher login response:', stRes.data);
-
-        if (stRes.data?.Status === 'Pending') {
-          setError('Your shadow teacher account is pending admin approval. Please wait for admin verification.');
-          return;
-        }
-
-        if (stRes.data?.Status === 'Rejected') {
-          setError('Your shadow teacher account has been rejected. Please contact admin for more information.');
-          return;
-        }
-
-        if (stRes.data?.Status === 'OK' && stRes.data?.ST_ID) {
-          const shadowTeacherData = {
-            ST_ID: stRes.data.ST_ID,
-            Fullname: stRes.data.Fullname,
-            Email: stRes.data.Email,
-            Status: stRes.data.Status,
-          };
-
-          localStorage.setItem('shadowTeacher', JSON.stringify(shadowTeacherData));
-          localStorage.setItem('userType', 'shadow_teacher');
-          localStorage.setItem('isLoggedIn', 'true');
-
-          navigate(`/shadow-teacher-interface/${stRes.data.ST_ID}`);
-          return;
-        }
-      } catch (stErr) {
-        console.warn('Shadow teacher login error:', stErr.message);
-        // Continue checking therapist and parent.
-      }
-
-      /* =========================
-         3) Try Therapist login
-      ========================= */
-      try {
-        const therapistRes = await axios.get(
-          `${API_BASE}/modules/therapist/login?Email=${encodeURIComponent(email)}&Password=${encodeURIComponent(password)}`
-        );
-
-        console.log('Therapist login response:', therapistRes.data);
-
-        if (therapistRes.data?.Status === 'Pending') {
-          setError('Your therapist account is pending admin approval. Please wait for admin verification.');
-          return;
-        }
-
-        if (therapistRes.data?.Status === 'Rejected') {
-          setError('Your therapist account has been rejected. Please contact admin for more information.');
-          return;
-        }
-
-        if (therapistRes.data?.Status === 'OK' && therapistRes.data?.T_ID) {
-          const therapistData = {
-            T_ID: therapistRes.data.T_ID,
-            Fullname: therapistRes.data.Fullname,
-            Email: therapistRes.data.Email,
-            Status: therapistRes.data.Status,
-          };
-
-          localStorage.setItem('therapist', JSON.stringify(therapistData));
-          localStorage.setItem('userType', 'therapist');
-          localStorage.setItem('isLoggedIn', 'true');
-
-          navigate(`/therapist-interface/${therapistRes.data.T_ID}`);
-          return;
-        }
-      } catch (therapistErr) {
-        console.warn('Therapist login error:', therapistErr.message);
-        // Continue checking parent.
-      }
-
-      /* =========================
-         4) Try Parent login
-      ========================= */
-      try {
-        const parentRes = await axios.get(
-          `${API_BASE}/modules/parent/login?Email=${encodeURIComponent(email)}&Password=${encodeURIComponent(password)}`
-        );
-
-        console.log('Parent login response:', parentRes.data);
-
-        if (parentRes.data?.Status === 'OK' && parentRes.data?.P_ID) {
-          const parentData = {
-            P_ID: parentRes.data.P_ID,
-            Full_Name: parentRes.data.Full_Name,
-            Email: parentRes.data.Email,
-            Location: parentRes.data.Location,
-            Phone: parentRes.data.Phone,
-            Password: parentRes.data.Password,
-          };
-
-          localStorage.setItem('parent', JSON.stringify(parentData));
-          localStorage.setItem('isLoggedIn', 'true');
-          localStorage.setItem('userRole', 'parent');
-
-          console.log('✅ Parent logged in:', parentData);
-
-          try {
-            const childRes = await axios.get(
-              `${API_BASE}/modules/child/child/by-parent?P_ID=${parentRes.data.P_ID}`
-            );
-
-            const children = Array.isArray(childRes.data) ? childRes.data : [];
-            console.log('Parent has', children.length, 'children');
-
-            if (children.length > 0) {
-              navigate('/ParentProfile');
-            } else {
-              navigate('/child-info');
-            }
-
-            return;
-          } catch (childErr) {
-            console.warn('Error checking children, redirecting to child-info:', childErr.message);
-            navigate('/child-info');
-            return;
-          }
-        }
-
-        setError(parentRes.data?.Message || 'Invalid login credentials.');
-      } catch (parentErr) {
-        console.error('Parent login error:', parentErr);
-        setError('Authentication failed. Check email or password.');
-      }
+      startSession(data);
+      const { token, role, ...account } = data;
+      const provider = role === 'shadow_teacher' || role === 'therapist';
+      const key = role === 'shadow_teacher' ? 'shadowTeacher' : role;
+      localStorage.setItem(key, JSON.stringify({ ...account, role }));
+      localStorage.setItem(provider ? 'userType' : 'userRole', role);
+      if (role === 'admin') return navigate('/admin-interface');
+      if (role === 'therapist') return navigate('/therapist-interface/' + data.T_ID);
+      if (role === 'shadow_teacher') return navigate('/shadow-teacher-interface/' + data.ST_ID);
+      const children = await axios.get(API_BASE + '/modules/child/child/by-parent?P_ID=' + data.P_ID);
+      navigate(children.data.length ? '/ParentProfile' : '/child-info');
     } catch (err) {
-      console.error('Login error:', err);
-      const errorMsg =
-        typeof err.response?.data?.Message === 'string'
-          ? err.response.data.Message
-          : 'Login failed. Please check your credentials.';
-      setError(errorMsg);
+      setError(err.response?.data?.Message || 'Login failed. Please try again.');
     } finally {
       setLoading(false);
     }

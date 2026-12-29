@@ -75,7 +75,7 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
         setSpecialNeedsOptions(data);
       })
       .catch((err) => {
-        console.error('Error fetching special needs:', err);
+        console.error('Error fetching special needs:');
         setSpecialNeedsOptions([]);
       });
   }, []);
@@ -155,7 +155,6 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
     try {
       // Get parent ID from localStorage
       const parentData = localStorage.getItem('parent');
-      console.log('📦 Parent data from localStorage:', parentData);
 
       if (!parentData) {
         console.error('❌ Parent information not found.');
@@ -165,7 +164,6 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
       const parent = JSON.parse(parentData);
       const parentId = parent.P_ID;
 
-      console.log('👤 Parent ID extracted:', parentId);
 
       if (!parentId) {
         console.error('❌ Parent ID not found.');
@@ -174,7 +172,6 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
 
       // Save each child to the backend
       for (const child of children) {
-        console.log(`➕ Saving child: ${child.name} with Parent ID: ${parentId}`);
 
         /* STEP 1: INSERT CHILD */
         let childId = null;
@@ -193,11 +190,9 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
             }
           );
 
-          console.log('✅ Child created response:', res.data);
 
           if (res.data && res.data.Status === 'OK' && res.data.Child_ID) {
             childId = res.data.Child_ID;
-            console.log(`✅ Child saved with ID: ${childId}`);
           }
           else {
             throw new Error(`Invalid response from server: ${JSON.stringify(res.data)}`);
@@ -211,9 +206,8 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
         /* STEP 2: INSERT SPECIAL NEEDS FOR THIS CHILD */
         if (child.specialNeeds.length > 0) {
           try {
-            console.log(`🔗 Linking special needs for child ${childId}:`, child.specialNeeds);
 
-            const snRes = await axios.post(
+            await axios.post(
               `${API_BASE}/modules/child_sn/child_sn`,
               {
                 Child_ID: childId,
@@ -224,7 +218,6 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
               }
             );
 
-            console.log('✅ Special needs linked:', snRes.data);
           } catch (snErr) {
             const errorMsg = snErr.response?.data?.Message || snErr.message || 'Failed to link special needs';
             console.error('❌ Special needs error:', errorMsg);
@@ -232,11 +225,10 @@ const ChildInfoForm = ({ onComplete = () => { }, onSkip = () => { } }) => {
         }
       }
 
-      console.log('✅ All children registered successfully');
       setSubmitted(true);
       onComplete(children);
     } catch (err) {
-      console.error('❌ Unexpected error saving child data:', err);
+      console.error('❌ Unexpected error saving child data:');
     }
   };
 

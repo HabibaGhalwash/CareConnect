@@ -1,3 +1,5 @@
+import ListingImage from '../../components/ListingImage';
+import { signedFile } from '../../services/api';
 /*
  * AdminInterface.jsx — CareConnect Admin Portal
  *
@@ -125,7 +127,7 @@ const AdminDashboard = () => {
         });
         setActivities(feed);
       } catch (err) {
-        console.error('Dashboard fetch error:', err);
+
       } finally {
         setLoading(false);
       }
@@ -380,9 +382,9 @@ const AdminUsers = () => {
       // Combine all users
       const allUsers = [...parentUsers, ...therapistUsers, ...stUsers, ...childUsers];
       setUsers(allUsers);
-      console.log('✓ Users loaded:', allUsers);
+
     } catch (err) {
-      console.error('Error fetching users:', err);
+
     } finally {
       setLoading(false);
     }
@@ -396,7 +398,6 @@ const AdminUsers = () => {
       const userTypeId = user.type === 'therapist' ? user.T_ID : user.type === 'shadow_teacher' ? user.ST_ID : user.type === 'child' ? user.Child_ID : user.P_ID;
       const endpoint = user.type === 'therapist' ? 'therapist' : user.type === 'shadow_teacher' ? 'shadow_teacher' : user.type === 'child' ? 'child' : 'parent';
 
-      console.log(`🗑️ Deleting ${user.n} (Type: ${user.type}, ID: ${userTypeId})`);
 
       const response = await axios.delete(`${API_BASE}/modules/${endpoint}/${endpoint}?id=${userTypeId}`);
 
@@ -408,7 +409,7 @@ const AdminUsers = () => {
         throw new Error(response.data?.Message || 'Failed to delete user');
       }
     } catch (err) {
-      console.error('❌ Delete error:', err);
+
       alert(`❌ Failed to delete user: ${err.response?.data?.Message || err.message}`);
     } finally {
       setVerifying(null);
@@ -442,7 +443,7 @@ const AdminUsers = () => {
       const endpoint = user.type === 'therapist' ? 'therapist' : 'shadow_teacher';
 
       if (action === 'Verify' || action === '✓ Verify') {
-        console.log(`🔄 Verifying ${user.n} (${endpoint} ID: ${userTypeId})`);
+
 
         // Send status update to backend
         const response = await axios.put(
@@ -450,7 +451,6 @@ const AdminUsers = () => {
           { Status: 'Accepted' }
         );
 
-        console.log(`✅ Verification response:`, response.data);
 
         if (response.status === 200 || response.data?.message?.includes('success') || response.data?.message?.includes('Success')) {
           // Update local state
@@ -475,7 +475,6 @@ const AdminUsers = () => {
             }));
           }
 
-          console.log(`✅ ${user.n} VERIFIED - Status saved to database`);
           alert(`✅ SUCCESS! ${user.n} is now VERIFIED and can log in!`);
 
           // Close modal after 1 second
@@ -483,7 +482,7 @@ const AdminUsers = () => {
         }
 
       } else if (action === 'Reject') {
-        console.log(`🔄 Rejecting ${user.n} (${endpoint} ID: ${userTypeId})`);
+
 
         // Send status update to backend
         const response = await axios.put(
@@ -491,7 +490,6 @@ const AdminUsers = () => {
           { Status: 'Rejected' }
         );
 
-        console.log(`✅ Rejection response:`, response.data);
 
         if (response.status === 200 || response.data?.message?.includes('success') || response.data?.message?.includes('Success')) {
           // Update local state
@@ -516,7 +514,6 @@ const AdminUsers = () => {
             }));
           }
 
-          console.log(`✅ ${user.n} REJECTED - Status saved to database`);
           alert(`✅ ${user.n}'s application has been REJECTED`);
 
           // Close modal after 1 second
@@ -524,9 +521,9 @@ const AdminUsers = () => {
         }
       }
     } catch (err) {
-      console.error(`❌ ERROR during ${action}:`, err);
-      console.error(`Response Status: ${err.response?.status}`);
-      console.error(`Response Data:`, err.response?.data);
+
+
+
       alert(`❌ FAILED: ${err.response?.data?.message || err.message}\n\nMake sure the backend is running and the database is accessible.`);
     } finally {
       setVerifying(null);
@@ -678,7 +675,11 @@ const AdminUsers = () => {
                           <div style={{ fontSize: 11, color: 'var(--adm-gray)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, fontWeight: 600 }}>CV / Certification</div>
                           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--adm-dark)' }}>
                             {selectedUser.cv ? (
-                              <a href={`${API_BASE}${selectedUser.cv}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--adm-purple)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <a href="#document" onClick={async event => {
+                                event.preventDefault();
+                                try { window.location.assign(await signedFile(selectedUser.cv)); }
+                                catch { alert('Document unavailable'); }
+                              }} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--adm-purple)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                 📄 View Document
                               </a>
                             ) : 'No CV uploaded'}
@@ -760,13 +761,13 @@ const AdminBookings = ({ searchValue = '' }) => {
             await axios.patch(`${API_BASE}/modules/booking/booking-status?id=${b.B_ID}`, {
               Booking_status: 'Completed'
             });
-            console.log(`Auto-completed session ${b.B_ID}`);
+
           } catch (e) {
-            console.error('Failed to auto-complete session', b.B_ID, e);
+
           }
         });
       })
-      .catch(err => console.error('Error loading bookings:', err))
+      .catch(err => console.error('Error loading bookings:'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -833,7 +834,7 @@ const AdminBookings = ({ searchValue = '' }) => {
       }
     } catch (err) {
       alert('Failed to update status in database');
-      console.error(err);
+
     }
   };
 
@@ -1004,7 +1005,7 @@ const AdminSchools = ({ searchValue = '', onAddSchool }) => {
       const response = await axios.get(`${API_BASE}/modules/school/school`);
       setSchools(response.data || []);
     } catch (err) {
-      console.error('Error fetching schools:', err);
+
       alert('Failed to load schools');
     } finally {
       setLoading(false);
@@ -1064,7 +1065,7 @@ const AdminSchools = ({ searchValue = '', onAddSchool }) => {
         fetchSchools();
       }
     } catch (err) {
-      console.error('Error adding school:', err);
+
       alert(`❌ Error: ${err.response?.data?.Message || err.message}`);
     }
   };
@@ -1100,7 +1101,7 @@ const AdminSchools = ({ searchValue = '', onAddSchool }) => {
         fetchSchools();
       }
     } catch (err) {
-      console.error('Error updating school:', err);
+
       alert(`❌ Error: ${err.response?.data?.Message || err.message}`);
     }
   };
@@ -1119,7 +1120,7 @@ const AdminSchools = ({ searchValue = '', onAddSchool }) => {
         fetchSchools();
       }
     } catch (err) {
-      console.error('Error deleting school:', err);
+
       alert(`❌ Error: ${err.response?.data?.Message || err.message}`);
     }
   };
@@ -1333,10 +1334,10 @@ const AdminDonations = ({ searchValue = '' }) => {
       const response = await axios.get(`${API_BASE}/modules/market_place/market_place`, {
         timeout: 5000,
       });
-      console.log('✓ Donations fetched:', response.data);
+
       setItems(response.data || []);
     } catch (err) {
-      console.error('Error fetching donations:', err);
+
       setError('Failed to load donations');
       setItems([]);
     } finally {
@@ -1392,11 +1393,10 @@ const AdminDonations = ({ searchValue = '' }) => {
         { headers: { 'Content-Type': 'multipart/form-data' } }
       );
 
-      console.log('✓ Item updated:', response.data);
       setItems(items.map(i => i.M_ID === editingItem.M_ID ? { ...editingItem, Image: response.data.Image || editingItem.Image } : i));
       setEditingItem(null);
     } catch (err) {
-      console.error('Error updating item:', err);
+
       alert('Failed to update item');
     } finally {
       setSavingAction(false);
@@ -1408,13 +1408,13 @@ const AdminDonations = ({ searchValue = '' }) => {
 
     setSavingAction(true);
     try {
-      const response = await axios.delete(
+      await axios.delete(
         `${API_BASE}/modules/market_place/market_place?id=${item.M_ID}`
       );
-      console.log('✓ Item deleted:', response.data);
+
       setItems(items.filter(i => i.M_ID !== item.M_ID));
     } catch (err) {
-      console.error('Error deleting item:', err);
+
       alert('Failed to delete item');
     } finally {
       setSavingAction(false);
@@ -1433,18 +1433,17 @@ const AdminDonations = ({ searchValue = '' }) => {
       formData.append('Status', 'Active');
       formData.append('P_ID', item.P_ID);
 
-      const response = await axios.put(
+      await axios.put(
         `${API_BASE}/modules/market_place/market_place?id=${item.M_ID}`,
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } }
       );
 
-      console.log('✓ Item confirmed and now visible in Donation page:', response.data);
       setItems(items.map(i => i.M_ID === item.M_ID ? { ...i, Status: 'Active' } : i));
       setShowAllPending(false);
       alert(`"${item.Item_Name}" has been approved and is now visible in the Donation Center!`);
     } catch (err) {
-      console.error('Error confirming item:', err);
+
       alert('Failed to confirm item');
     } finally {
       setSavingAction(false);
@@ -1456,14 +1455,14 @@ const AdminDonations = ({ searchValue = '' }) => {
 
     setSavingAction(true);
     try {
-      const response = await axios.delete(
+      await axios.delete(
         `${API_BASE}/modules/market_place/market_place?id=${item.M_ID}`
       );
-      console.log('✓ Item rejected:', response.data);
+
       setItems(items.filter(i => i.M_ID !== item.M_ID));
       setShowAllPending(false);
     } catch (err) {
-      console.error('Error rejecting item:', err);
+
       alert('Failed to reject item');
     } finally {
       setSavingAction(false);
@@ -1506,13 +1505,12 @@ const AdminDonations = ({ searchValue = '' }) => {
       formData.append('Status', newItem.Status);
       formData.append('P_ID', newItem.P_ID || 0);
 
-      const response = await axios.post(
+      await axios.post(
         `${API_BASE}/modules/market_place/market_place`,
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } }
       );
 
-      console.log('✓ Item added:', response.data);
       fetchItems();
       setAddingItem(false);
       setNewItem({
@@ -1527,7 +1525,7 @@ const AdminDonations = ({ searchValue = '' }) => {
         P_ID: 0,
       });
     } catch (err) {
-      console.error('Error adding item:', err);
+
       alert('Failed to add item');
     } finally {
       setSavingAction(false);
@@ -1646,7 +1644,7 @@ const AdminDonations = ({ searchValue = '' }) => {
                 />
                 {(editingItem.imagePreview || editingItem.Image) && (
                   <div style={{ marginTop: '10px', position: 'relative', width: '80px', height: '80px', borderRadius: 6, overflow: 'hidden', border: '1px solid #e0e0e0' }}>
-                    <img
+                    <ListingImage
                       src={editingItem.imagePreview || `${API_BASE}/images/${editingItem.Image}`}
                       alt="Preview"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -1686,7 +1684,7 @@ const AdminDonations = ({ searchValue = '' }) => {
                 items.filter(i => i.Status === 'Pending').map(d => (
                   <div key={d.M_ID} className="adm-don-item" style={{ marginBottom: '16px' }}>
                     <div className="adm-don-img">
-                      <img
+                      <ListingImage
                         src={`${API_BASE}/images/${d.Image}`}
                         alt={d.Item_Name}
                         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }}
@@ -1743,7 +1741,7 @@ const AdminDonations = ({ searchValue = '' }) => {
                 pendingItems.map(d => (
                   <div key={d.M_ID} className="adm-don-item">
                     <div className="adm-don-img">
-                      <img
+                      <ListingImage
                         src={`${API_BASE}/images/${d.Image}`}
                         alt={d.Item_Name}
                         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }}
@@ -1859,7 +1857,7 @@ const AdminCommunity = () => {
         }));
       setFlaggedMessages(flagged);
     } catch (err) {
-      console.error('Error fetching community data:', err);
+
     } finally {
       setLoading(false);
     }
@@ -1871,7 +1869,7 @@ const AdminCommunity = () => {
       setFlaggedMessages(prev => prev.filter(m => m.id !== messageId));
       setAllMessages(prev => prev.filter(m => m.C_ID !== messageId));
     } catch (err) {
-      console.error('Failed to delete message:', err);
+
       alert('Could not delete the message. Please try again.');
     }
   };
@@ -1955,7 +1953,7 @@ const AdminCommunity = () => {
                       setWarnText('');
                       alert(`✅ Warning sent to ${selectedUserToWarn.author}`);
                     } catch (err) {
-                      console.error('Failed to send warning:', err);
+
                       alert('❌ Could not send warning. Please try again.');
                     }
                   }}
@@ -2113,7 +2111,7 @@ const AdminReports = () => {
           cancellationRate: ((cancelled / n) * 100).toFixed(0),
         });
       } catch (err) {
-        console.error('Reports fetch error:', err);
+
       } finally {
         setLoading(false);
       }
@@ -2253,7 +2251,7 @@ const AdminSettings = () => {
       const res = await axios.get(`${API_BASE}/modules/admin/Admin`);
       setAdmins(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error('Failed to fetch admins:', err);
+
     } finally {
       setAdminsLoading(false);
     }
@@ -2625,7 +2623,7 @@ const AdminCommunicationTools = () => {
       closeModal();
       fetchCards();
     } catch (e) {
-      console.error('Save error details:', e);
+
       const serverMsg = e?.response?.data?.Message || e?.response?.data?.error || e.message;
       showToast(`Save failed: ${serverMsg}`, 'error');
     } finally {
@@ -3028,7 +3026,7 @@ const AdminInterface = ({ adminName: propAdminName = 'Admin' }) => {
           community: flaggedMessages
         });
       } catch (err) {
-        console.error('Error fetching badges', err);
+
       }
     };
 
@@ -3046,12 +3044,12 @@ const AdminInterface = ({ adminName: propAdminName = 'Admin' }) => {
         // Display admin email (or Admin_ID if email not available)
         const displayName = parsedAdmin.Email || `Admin ${parsedAdmin.Admin_ID}`;
         setAdminName(displayName);
-        console.log('✅ Admin loaded:', parsedAdmin);
+
       } catch (err) {
-        console.error('Error parsing admin data:', err);
+
       }
     } else {
-      console.warn('⚠️ No admin data found in localStorage. Redirecting to login.');
+
       navigate('/login');
     }
   }, [navigate]);
@@ -3059,12 +3057,13 @@ const AdminInterface = ({ adminName: propAdminName = 'Admin' }) => {
   const handleLogout = () => {
     // Clear all admin-related localStorage
     localStorage.removeItem('admin');
+    sessionStorage.removeItem('accessToken');
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('userRole');
     localStorage.removeItem('careconnect_token');
     localStorage.removeItem('careconnect_role');
     localStorage.removeItem('careconnect_name');
-    console.log('✅ Admin logged out');
+
     if (window.ReactNativeWebView) {
       window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'LOGOUT', action: 'logout' }));
     }

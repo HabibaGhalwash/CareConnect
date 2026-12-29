@@ -1,10 +1,5 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 // Connect to Database
 const con = require('../../config/db');
@@ -32,16 +27,15 @@ router.get('/staff', (req, res) => {
   
     con.query(sql, params, function (err, result, fields) {
       if (err) {
-        console.error('DB query failed:', err.message);
+
         return res.status(500).json({ error: err.message });
       }
       res.json(result);
-      console.log(result);
+
     });
   });
 // POST /staff to create a new staff record
 router.post('/staff', (req, res) => {
-  console.log("Post Request Received", req.body);
 
   const { Staff_ID, Staff_type, T_ID, ST_ID } = req.body || {};
 
@@ -55,18 +49,18 @@ router.post('/staff', (req, res) => {
 
   con.query(sql, [Staff_ID, Staff_type, T_ID, ST_ID], function (err, result, fields) {
     if (err) {
-      console.error("Insert failed:", err.message);
+
       return res.status(500).json({ Status: "Error", Message: err.message });
     }
     res.json({ Status: "OK", Message: "Record Added Successfully with Id " + result.insertId });
-    console.log("Record Added " + result.insertId);
+
   });
 });
 //del
 router.delete('/staff',(req,res)=>{
   var Staff_ID= req.query.id;
   con.query("DELETE FROM staff where Staff_ID = ?", [Staff_ID], function (err, result, fields) {
-    if (err) throw err;
+    if (err) return res.status(500).json({Status:'Error', Message:'Database error'});
     if (result.affectedRows === 0) {
         return res.status(404).json({
           Status: "Not Found",
@@ -74,12 +68,12 @@ router.delete('/staff',(req,res)=>{
         });
       }
     res.json({"Status":"OK", "Message" : "Record Id ["+req.query.id+"] deleted Successfully"});
-    console.log("Delete Request Received for record ["+req.query.id+"] received");
+
   });
 });
 //put
 router.put('/staff', (req, res) => {
-  console.log("PUT Request Received");
+
   var Staff_ID = req.query.id;
 
   con.query(
@@ -92,7 +86,7 @@ router.put('/staff', (req, res) => {
     ],
     function (err, result, fields) {
       if (err) {
-        console.error("Update failed:", err.message);
+
         return res.status(500).json({ "Status": "Error", "Message": err.message });
       }
        if (result.affectedRows === 0) {
@@ -109,15 +103,15 @@ router.put('/staff', (req, res) => {
         });
       }
        return res.json({ "Status": "OK", "Message": "Record Id [" + Staff_ID + "] is Updated Successfully" });
-      console.log("Record Id [" + Staff_ID + "] is Updated Successfully");
+
     }
   );
 });
 //SEARCH
 router.get('/search', (req, res) => {
-  keyword = req.query.keyword;
-  keyvalue = req.query.keyvalue;
-  sort = req.query.sort;
+  const keyword = req.query.keyword;
+  const keyvalue = req.query.keyvalue;
+  const sort = req.query.sort;
 
   con.query(
       "SELECT * FROM staff where " + keyword + " = ? order by Staff_ID  " + sort,
@@ -127,12 +121,11 @@ router.get('/search', (req, res) => {
               res.json({ "Status": "Error", "Message": err });
           } else {
               res.json(result);
-              console.log(result);
+
           }
       }
   );
 
-  console.log('Incoming SEARCH Request');
 });
 
 module.exports = router;

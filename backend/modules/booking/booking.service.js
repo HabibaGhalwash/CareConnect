@@ -1,9 +1,5 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 const con = require('../../config/db');
 
@@ -55,7 +51,7 @@ router.get('/shadow-teacher-sessions', (req, res) => {
 
   con.query(sql, [ST_ID], function (err, result) {
     if (err) {
-      console.error("Shadow teacher sessions query failed:", err.message);
+
       return res.status(500).json({
         Status: "Error",
         Message: err.message
@@ -99,7 +95,7 @@ router.get('/therapist-sessions', (req, res) => {
       b.Child_ID,
       b.P_ID,
       b.Notes,
-      c.*
+      c.Name, c.DOB, c.Gender, c.Extra_Details
     FROM booking b
     LEFT JOIN child c ON b.Child_ID = c.Child_ID
     WHERE b.T_ID = ?
@@ -108,7 +104,7 @@ router.get('/therapist-sessions', (req, res) => {
 
   con.query(sql, [T_ID], function (err, result) {
     if (err) {
-      console.error("Therapist sessions query failed:", err.message);
+
       return res.status(500).json({
         Status: "Error",
         Message: err.message
@@ -157,7 +153,7 @@ router.get('/by-child', (req, res) => {
 
   con.query(sql, [Child_ID], function (err, result) {
     if (err) {
-      console.error("by-child query failed:", err.message);
+
       return res.status(500).json({
         Status: "Error",
         Message: err.message
@@ -202,7 +198,7 @@ router.get('/all-bookings', (req, res) => {
   `;
   con.query(sql, [], function (err, result) {
     if (err) {
-      console.error('all-bookings query failed:', err.message);
+
       return res.status(500).json({ Status: 'Error', Message: err.message });
     }
     res.json(result);
@@ -231,7 +227,7 @@ router.get('/booking', (req, res) => {
 
   con.query(sql, params, function (err, result) {
     if (err) {
-      console.error('DB query failed:', err.message);
+
       return res.status(500).json({
         Status: "Error",
         Message: err.message
@@ -244,7 +240,6 @@ router.get('/booking', (req, res) => {
 
 // POST /booking — B_ID is auto-incremented by MySQL, do NOT send it from frontend
 router.post('/booking', (req, res) => {
-  console.log("Post Request Received", req.body);
 
   const {
     Session_type,
@@ -337,7 +332,7 @@ router.post('/booking', (req, res) => {
     ],
     function (err, result) {
       if (err) {
-        console.error("Insert failed:", err.message);
+
         return res.status(500).json({
           Status: "Error",
           Message: err.message
@@ -355,7 +350,7 @@ router.post('/booking', (req, res) => {
 
 // PUT /booking
 router.put('/booking', (req, res) => {
-  console.log("PUT Request Received");
+
   const B_ID = req.query.id;
 
   con.query(
@@ -401,7 +396,7 @@ router.put('/booking', (req, res) => {
     ],
     function (err, result) {
       if (err) {
-        console.error("Update failed:", err.message);
+
         return res.status(500).json({
           Status: "Error",
           Message: err.message
@@ -437,7 +432,7 @@ router.patch('/booking-status', (req, res) => {
     [Booking_status, B_ID],
     function (err, result) {
       if (err) {
-        console.error('Status update failed:', err.message);
+
         return res.status(500).json({ Status: 'Error', Message: err.message });
       }
       if (result.affectedRows === 0) {
@@ -465,7 +460,7 @@ router.put('/booking-note', (req, res) => {
 
   con.query(sql, [Notes || null, B_ID], function (err, result) {
     if (err) {
-      console.error("Update booking note failed:", err.message);
+
       return res.status(500).json({
         Status: "Error",
         Message: err.message
@@ -495,7 +490,7 @@ router.delete('/booking', (req, res) => {
     [B_ID],
     function (err, result) {
       if (err) {
-        console.error("Delete failed:", err.message);
+
         return res.status(500).json({
           Status: "Error",
           Message: err.message

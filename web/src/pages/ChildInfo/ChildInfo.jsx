@@ -42,13 +42,11 @@ const ChildInfo = () => {
     localStorage.setItem('isLoggedIn', 'true');
     // Dispatch custom event to update Navbar
     window.dispatchEvent(new Event('userLogin'));
-    console.log('Children registered:', children);
 
     // Check if there's a pending subscription plan
     const pendingPlan = sessionStorage.getItem('pendingPlan');
     if (pendingPlan) {
       const planData = JSON.parse(pendingPlan);
-      console.log('📋 Pending plan found, redirecting to checkout:', planData);
       sessionStorage.removeItem('pendingPlan');
       navigate('/subscription-checkout', { state: planData });
     } else {
@@ -69,7 +67,6 @@ const ChildInfo = () => {
     const pendingPlan = sessionStorage.getItem('pendingPlan');
     if (pendingPlan) {
       const planData = JSON.parse(pendingPlan);
-      console.log('📋 Pending plan found, redirecting to checkout (skip):', planData);
       sessionStorage.removeItem('pendingPlan');
       navigate('/subscription-checkout', { state: planData });
     } else {

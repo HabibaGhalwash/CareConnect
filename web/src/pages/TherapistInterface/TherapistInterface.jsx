@@ -586,7 +586,7 @@ const TSchedule = ({ sessions = [], onSessionsUpdate, therapistId }) => {
 
       alert('Therapist session note saved successfully.');
     } catch (err) {
-      console.error('Error saving therapist session note:', err);
+
       alert('Could not save therapist note. Check backend console.');
     } finally {
       setSavingNoteId(null);
@@ -908,7 +908,7 @@ const TPatients = ({ sessions = [], onSessionsUpdate, therapistId }) => {
 
       alert(`Therapist notes saved for ${selectedPatient.name}.`);
     } catch (err) {
-      console.error('Error saving therapist patient notes:', err);
+
       alert('Could not save therapist notes. Check backend console.');
     }
   };
@@ -1749,7 +1749,7 @@ const TProfile = ({ therapist, sessions = [], onTherapistUpdate }) => {
       setPhotoFile(null);
       alert('Profile and photo saved successfully!');
     } catch (err) {
-      console.error('Error saving therapist profile:', err);
+
       alert('Could not save profile. Check backend console.');
     } finally {
       setIsSaving(false);
@@ -2024,7 +2024,7 @@ const TherapistInterface = () => {
         }
       })
       .catch((err) => {
-        console.error('Error loading therapist profile:', err);
+
       });
 
     axios
@@ -2050,10 +2050,9 @@ const TherapistInterface = () => {
             Notes: noteByBookingId.get(String(session.B_ID)) || '',
           }));
 
-          console.log('Therapist sessions with therapy notes:', mergedSessions);
           setSessions(mergedSessions);
         } catch (noteErr) {
-          console.error('Error loading therapist notes:', noteErr);
+
 
           const sessionsWithoutBookingNotes = bookingSessions.map((session) => ({
             ...session,
@@ -2064,7 +2063,7 @@ const TherapistInterface = () => {
         }
       })
       .catch((err) => {
-        console.error('Error loading therapist sessions:', err);
+
         setSessions([]);
       });
   }, [id, navigate]);
@@ -2084,6 +2083,7 @@ const TherapistInterface = () => {
   const handleLogout = () => {
     localStorage.removeItem('therapist');
     localStorage.removeItem('userType');
+    sessionStorage.removeItem('accessToken');
     localStorage.removeItem('isLoggedIn');
     navigate('/login');
   };

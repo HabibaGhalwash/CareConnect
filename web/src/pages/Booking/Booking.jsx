@@ -76,7 +76,7 @@ const Booking = () => {
 
   // Handle payment confirmation and submit booking to database
   const handlePaymentConfirm = async (paymentData) => {
-    console.log('💳 Payment confirmed:', paymentData);
+
 
     if (!selectedChild) {
       alert('❌ No child selected. Please go back and select a child.');
@@ -156,21 +156,19 @@ const Booking = () => {
         // B_ID is NOT sent — MySQL auto-increments it
       };
 
-      console.log('📤 Submitting booking:', bookingPayload);
 
       const response = await axios.post(
         `${API_BASE}/modules/booking/booking`,
         bookingPayload
       );
 
-      console.log('✅ Booking created:', response.data);
 
       // Notify mobile app BEFORE the alert blocks execution
       if (window.ReactNativeWebView) {
-        console.log('📱 Sending BOOKING_SUCCESS to mobile app...');
+
         window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'BOOKING_SUCCESS' }));
       } else {
-        console.warn('⚠️ window.ReactNativeWebView not found. Not in a mobile app?');
+
       }
 
       alert('✅ Booking confirmed successfully!');
@@ -180,7 +178,7 @@ const Booking = () => {
         window.location.href = '/booking-success';
       }, 500);
     } catch (err) {
-      console.error('❌ Booking submission error:', err);
+
       alert(`❌ Failed to create booking: ${err.response?.data?.Message || err.message}`);
     }
   };

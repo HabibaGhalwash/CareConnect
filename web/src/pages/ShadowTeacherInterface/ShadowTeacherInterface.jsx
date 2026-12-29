@@ -113,39 +113,6 @@ const formatShortDate = (dateValue) => {
 };
 
 /* 
-   GET DURATION HOURS
-
-   Converts duration values into hours.
-   Example:
-   "30 min" becomes 0.5
-   "2 hours" becomes 2
-   60 becomes 1
-*/
-const getDurationHours = (duration) => {
-  if (!duration) return 1;
-
-  const text = String(duration).toLowerCase();
-
-  if (text.includes('hour')) {
-    return Number(text.replace(/[^0-9.]/g, '')) || 1;
-  }
-
-  if (text.includes('min')) {
-    return (Number(text.replace(/[^0-9.]/g, '')) || 60) / 60;
-  }
-
-  const number = Number(duration);
-
-  if (!number) return 1;
-
-  if (number > 10) {
-    return number / 60;
-  }
-
-  return number;
-};
-
-/* 
    GET UNIQUE STUDENTS
 
    Takes all sessions and groups them by Child_ID.
@@ -518,7 +485,7 @@ const STSchedule = ({ sessions = [], onSessionsUpdate }) => {
 
       alert('Session note saved successfully.');
     } catch (err) {
-      console.error('Error saving session note:', err);
+
       alert('Could not save session note. Check backend console.');
     }
   };
@@ -823,7 +790,7 @@ const STStudents = ({ sessions = [], onSessionsUpdate }) => {
 
       alert(`Notes saved for ${selectedStudent.name}.`);
     } catch (err) {
-      console.error('Error saving shadow teacher student notes:', err);
+
       alert('Could not save notes. Check backend console.');
     }
   };
@@ -1628,7 +1595,7 @@ const STProfile = ({ teacher, sessions = [], onTeacherUpdate }) => {
       setPhotoFile(null);
       alert('Profile and photo saved successfully!');
     } catch (err) {
-      console.error('Error saving shadow teacher profile:', err);
+
       alert('Could not save profile. Check backend console.');
     } finally {
       setIsSaving(false);
@@ -1901,7 +1868,7 @@ const ShadowTeacherInterface = () => {
         }
       })
       .catch((err) => {
-        console.error('Error loading shadow teacher profile:', err);
+
       });
 
     axios
@@ -1909,11 +1876,11 @@ const ShadowTeacherInterface = () => {
         `${API_BASE}/modules/booking/shadow-teacher-sessions?ST_ID=${savedTeacher.ST_ID}`
       )
       .then((res) => {
-        console.log('Shadow teacher sessions:', res.data);
+
         setSessions(Array.isArray(res.data) ? res.data : []);
       })
       .catch((err) => {
-        console.error('Error loading shadow teacher sessions:', err);
+
         setSessions([]);
       });
   }, [id, navigate]);
@@ -1933,6 +1900,7 @@ const ShadowTeacherInterface = () => {
   const handleLogout = () => {
     localStorage.removeItem('shadowTeacher');
     localStorage.removeItem('userType');
+    sessionStorage.removeItem('accessToken');
     localStorage.removeItem('isLoggedIn');
     navigate('/login');
   };

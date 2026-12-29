@@ -1,23 +1,5 @@
 const express = require('express');
 const router = express.Router();
-const path = require('path');
-const multer = require('multer');
-
-/* FILE UPLOAD SETUP */
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, 'uploads/');
-  },
-  filename: function (req, file, cb) {
-    const uniqueName = 'therapist-' + Date.now() + path.extname(file.originalname);
-    cb(null, uniqueName);
-  }
-});
-
-const upload = multer({ storage });
-
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 const con = require('../../config/db');
 
@@ -48,7 +30,7 @@ router.get('/therapist', (req, res) => {
 
   con.query(sql, params, function (err, result) {
     if (err) {
-      console.error('DB query failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -70,7 +52,7 @@ router.get('/pending-applications', (req, res) => {
 
   con.query(sql, function (err, result) {
     if (err) {
-      console.error('Pending therapist applications query failed:', err.message);
+
       return res.status(500).json({
         Status: 'Error',
         Message: err.message
@@ -82,11 +64,10 @@ router.get('/pending-applications', (req, res) => {
 });
 
 /* POST create therapist application */
-router.post('/therapist', upload.single('CV'), (req, res) => {
-  console.log('POST Therapist Request Received', req.body);
+router.post('/therapist', (req, res) => {
 
   // CV file uploaded during signup (certification document)
-  const cvPath = req.file ? `/uploads/${req.file.filename}` : req.body.CV || null;
+  const cvPath = req.file ? `/uploads/${req.file.filename}` : null;
 
   const {
     T_ID,
@@ -127,7 +108,7 @@ router.post('/therapist', upload.single('CV'), (req, res) => {
     'SELECT COALESCE(MAX(T_ID), 0) + 1 AS nextId FROM therapist',
     function (idErr, idRows) {
       if (idErr) {
-        console.error('ID generation failed:', idErr.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: idErr.message
@@ -178,7 +159,7 @@ router.post('/therapist', upload.single('CV'), (req, res) => {
         ],
         function (err) {
           if (err) {
-            console.error('Insert failed:', err.message);
+
             return res.status(500).json({
               Status: 'Error',
               Message: err.message
@@ -208,7 +189,7 @@ router.delete('/therapist', (req, res) => {
     [T_ID],
     function (err, result) {
       if (err) {
-        console.error('Delete failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -231,8 +212,7 @@ router.delete('/therapist', (req, res) => {
 });
 
 /* PUT update therapist */
-router.put('/therapist', upload.single('image'), (req, res) => {
-  console.log('PUT Therapist Request Received');
+router.put('/therapist', (req, res) => {
 
   const T_ID = Number(req.query.id);
   const bodyT_ID = req.body.T_ID !== undefined ? Number(req.body.T_ID) : null;
@@ -256,7 +236,7 @@ router.put('/therapist', upload.single('image'), (req, res) => {
     [T_ID],
     function (err, rows) {
       if (err) {
-        console.error('Select failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -279,10 +259,10 @@ router.put('/therapist', upload.single('image'), (req, res) => {
       const Hourly_Rate = req.body.Hourly_Rate ?? current.Hourly_Rate;
       const Email = req.body.Email ?? current.Email;
       const Password = req.body.Password ?? current.Password;
-      const CV = req.body.CV ?? current.CV;
+      const CV = current.CV;
       const Imagepath = req.file
         ? `/uploads/${req.file.filename}`
-        : req.body.Imagepath ?? current.Imagepath;
+        : current.Imagepath;
       const Status = req.body.Status ?? current.Status ?? 'Pending';
 
       con.query(
@@ -314,7 +294,7 @@ router.put('/therapist', upload.single('image'), (req, res) => {
         ],
         function (err) {
           if (err) {
-            console.error('Update failed:', err.message);
+
             return res.status(500).json({
               Status: 'Error',
               Message: err.message
@@ -349,7 +329,7 @@ router.put('/approve/:id', (req, res) => {
     [T_ID],
     function (err, result) {
       if (err) {
-        console.error('Therapist approval failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -387,7 +367,7 @@ router.put('/reject/:id', (req, res) => {
     [T_ID],
     function (err, result) {
       if (err) {
-        console.error('Therapist reject failed:', err.message);
+
         return res.status(500).json({
           Status: 'Error',
           Message: err.message
@@ -452,46 +432,5 @@ router.get('/search', (req, res) => {
 });
 
 /* LOGIN */
-router.get('/login', (req, res) => {
-  con.query(
-    'SELECT * FROM therapist WHERE Email = ? AND Password = ?',
-    [req.query.Email, req.query.Password],
-    function (err, result) {
-      if (err) {
-        return res.json({
-          Status: 'Error',
-          Message: err.message
-        });
-      }
-
-      if (result.length === 0) {
-        return res.json({
-          Status: 'Error',
-          Message: 'Authentication failed. Check email or password.'
-        });
-      }
-
-      const therapist = result[0];
-      const accountStatus = therapist.Status || 'Pending';
-
-      if (String(accountStatus).toLowerCase() !== 'accepted') {
-        return res.json({
-          Status: 'Pending',
-          Message: `Your account is ${accountStatus}. Please wait for admin approval.`,
-          AccountStatus: accountStatus
-        });
-      }
-
-      return res.json({
-        Status: 'OK',
-        Message: 'Logged in successfully',
-        T_ID: therapist.T_ID,
-        Fullname: therapist.Fullname,
-        Email: therapist.Email,
-        AccountStatus: therapist.Status
-      });
-    }
-  );
-});
 
 module.exports = router;

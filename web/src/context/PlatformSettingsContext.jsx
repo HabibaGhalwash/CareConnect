@@ -17,7 +17,7 @@ export const PlatformSettingsProvider = ({ children }) => {
       try {
         setSettings(JSON.parse(savedSettings));
       } catch (e) {
-        console.error('Failed to load settings:', e);
+        console.error('Failed to load settings:');
       }
     }
   }, []);

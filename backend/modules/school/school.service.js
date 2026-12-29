@@ -1,43 +1,9 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 // Connect to Database
 const con = require('../../config/db');
 
-// ✅ MULTER CONFIG FOR SCHOOL IMAGES
-const imageStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'images/');
-  },
-  filename: (req, file, cb) => {
-    // Save with timestamp and original extension
-    const ext = path.extname(file.originalname);
-    cb(null, 'school_' + Date.now() + ext);
-  }
-});
-
-const imageUpload = multer({ 
-  storage: imageStorage,
-  fileFilter: (req, file, cb) => {
-    // Only allow image files
-    const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    
-    if (mimetype && extname) {
-      return cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed'));
-    }
-  }
-});
 router.get('/', (req, res) => {
   res.status(200).send("<H1>Welcome TO school.service.js Server</H1>");
 });
@@ -61,18 +27,16 @@ router.get('/school', (req, res) => {
   
     con.query(sql, params, function (err, result, fields) {
       if (err) {
-        console.error('DB query failed:', err.message);
+
         return res.status(500).json({ error: err.message });
       }
       res.json(result);
-      console.log(result);
+
     });
   });
    // POST /school to create a new record with image upload
-   router.post('/school', imageUpload.single('image'), (req, res) => {
-    console.log("POST /school - Request Received", req.body);
-    console.log("File:", req.file);
-  
+   router.post('/school', (req, res) => {
+
     const { Name, Address, Rating, Special_Need_Prog, Website_Link, P_ID } = req.body || {};
     const imageFilename = req.file ? req.file.filename : null;
   
@@ -96,10 +60,10 @@ router.get('/school', (req, res) => {
   
     con.query(sql, [Name, Address, Rating, Special_Need_Prog, Website_Link, imageFilename, P_ID], function (err, result, fields) {
       if (err) {
-        console.error("❌ Insert failed:", err.message);
+
         return res.status(500).json({ Status: "Error", Message: err.message });
       }
-      console.log("✅ School Added with ID:", result.insertId);
+
       res.status(201).json({ 
         Status: "OK", 
         Message: "School added successfully", 
@@ -112,7 +76,7 @@ router.get('/school', (req, res) => {
   router.delete('/school',(req,res)=>{
     var School_ID= req.query.id;
     con.query("DELETE FROM school where School_ID = ?", [School_ID], function (err, result, fields) {
-      if (err) throw err;
+      if (err) return res.status(500).json({Status:'Error', Message:'Database error'});
       if (result.affectedRows === 0) {
         return res.status(404).json({
           Status: "Not Found",
@@ -120,12 +84,12 @@ router.get('/school', (req, res) => {
         });
       }
       res.json({"Status":"OK", "Message" : "Record Id ["+req.query.id+"] deleted Successfully"});
-      console.log("Delete Request Received for record ["+req.query.id+"] received");
+
     });
   });
   //put - Update school with optional image
-  router.put('/school', imageUpload.single('image'), (req, res) => {
-    console.log("PUT /school - Update Request Received");
+  router.put('/school', (req, res) => {
+
     var School_ID = req.query.id;
 
     if (!School_ID) {
@@ -162,7 +126,7 @@ router.get('/school', (req, res) => {
         ],
         function (err, result, fields) {
           if (err) {
-            console.error("❌ Update failed:", err.message);
+
             return res.status(500).json({ "Status": "Error", "Message": err.message });
           }
            if (result.affectedRows === 0) {
@@ -178,7 +142,7 @@ router.get('/school', (req, res) => {
             "Message": "No changes made (same data sent)"
           });
         }
-         console.log("✅ School ID [" + School_ID + "] is Updated Successfully");
+
          return res.json({ 
           "Status": "OK", 
           "Message": "School ID [" + School_ID + "] is Updated Successfully",
@@ -190,9 +154,9 @@ router.get('/school', (req, res) => {
   });
   //SEARCH
 router.get('/search', (req, res) => {
-  keyword = req.query.keyword;
-  keyvalue = req.query.keyvalue;
-  sort = req.query.sort;
+  const keyword = req.query.keyword;
+  const keyvalue = req.query.keyvalue;
+  const sort = req.query.sort;
 
   con.query(
       "SELECT * FROM school where " + keyword + " = ? order by School_ID  " + sort,
@@ -202,12 +166,11 @@ router.get('/search', (req, res) => {
               res.json({ "Status": "Error", "Message": err });
           } else {
               res.json(result);
-              console.log(result);
+
           }
       }
   );
 
-  console.log('Incoming SEARCH Request');
 });
 
 module.exports = router;

@@ -93,7 +93,7 @@ const School = () => {
         setSchoolsData(res.data);
       })
       .catch((err) => {
-        console.error('Error fetching schools:', err);
+        console.error('Error fetching schools:');
       });
   }, []);
 

@@ -10,11 +10,16 @@ import GroupChat from '../../components/GroupChat/GroupChat';
 import MembersList from '../../components/MembersList/MembersList';
 import './CommunityCenter.css';
 
-// ✅ SOCKET CONNECTION
-const socket = io(API_BASE);
+function attachment(text) {
+    if (!/^FILE:\/uploads\/chat-\d+-[a-f0-9-]{36}\.(jpg|png|gif|webp|pdf)$/.test(text)) return {};
+    const pdf = text.endsWith('.pdf');
+    return { type: pdf ? 'file' : 'image', fileUrl: text.slice(5), fileName: pdf ? 'Attachment.pdf' : 'Image' };
+}
+
 
 const CommunityCenter = () => {
     const [messages, setMessages] = useState([]);
+    const [socket] = useState(() => io(API_BASE, { autoConnect: false, auth: { token: sessionStorage.getItem('accessToken') } }));
     const [currentUser, setCurrentUser] = useState({ id: null, name: 'User', avatar: '' });
     const [members, setMembers] = useState([]);
 
@@ -22,7 +27,7 @@ const CommunityCenter = () => {
     useEffect(() => {
         // Load parent data from localStorage
         const storedParent = JSON.parse(localStorage.getItem("parent")) || {};
-        console.log('Stored parent data:', storedParent);
+
 
         const user = {
             id: storedParent?.P_ID,
@@ -30,22 +35,23 @@ const CommunityCenter = () => {
             avatar: ''
         };
         setCurrentUser(user);
-        console.log('Current user:', user);
+
 
         fetchMessages();
         fetchMembers();
 
+        socket.connect();
         socket.on("receiveMessage", (msg) => {
-            console.log('Received message:', msg);
+
             setMessages(prev => {
                 // Avoid duplicates
                 if (prev.some(m => m.id === msg.id)) return prev;
-                return [...prev, msg];
+                return [...prev, { ...msg, ...attachment(msg.text) }];
             });
         });
 
-        return () => socket.off("receiveMessage");
-    }, []);
+        return () => socket.off("receiveMessage").disconnect();
+    }, [socket]);
 
     const fetchMessages = async () => {
         try {
@@ -70,12 +76,13 @@ const CommunityCenter = () => {
                 senderName: parentMap[m.P_ID] || 'Unknown Parent',
                 type: m.Content.startsWith("AUDIO:") ? 'audio' : 'text',
                 text: m.Content,
+                ...attachment(m.Content),
                 audioUrl: m.Content.startsWith("AUDIO:") ? m.Content.replace("AUDIO:", "") : null
             }));
 
             setMessages(formatted);
         } catch (err) {
-            console.error('Error fetching messages:', err);
+
         }
     };
 
@@ -91,14 +98,14 @@ const CommunityCenter = () => {
             }));
             setMembers(formattedMembers);
         } catch (err) {
-            console.error('Error fetching members:', err);
+
         }
     };
 
     // ✅ SEND MESSAGE
     const handleSendMessage = async (msg) => {
         if (!currentUser.id) {
-            console.error('User not logged in. currentUser:', currentUser);
+
             alert('Please log in to send messages. Current user ID is missing.');
             return;
         }
@@ -108,7 +115,6 @@ const CommunityCenter = () => {
                 ? `AUDIO:${msg.audioUrl}`
                 : msg.text;
 
-            console.log('Sending message with P_ID:', currentUser.id);
 
             // SAVE TO DB - Don't send C_ID, let database auto-generate it
             const response = await axios.post(`${API_BASE}/modules/community/community`, {
@@ -116,12 +122,10 @@ const CommunityCenter = () => {
                 P_ID: currentUser.id
             });
 
-            console.log('Message response:', response.data);
 
             // Extract message ID from response
             let messageId = response.data.C_ID || response.data.insertId || Date.now();
 
-            console.log('Extracted message ID:', messageId);
 
             // Update local state with the saved message
             const savedMsg = {
@@ -135,10 +139,10 @@ const CommunityCenter = () => {
 
             // REAL-TIME SEND via socket
             socket.emit("sendMessage", savedMsg);
-            console.log('Message sent successfully');
+
         } catch (err) {
-            console.error('Error sending message:', err);
-            console.error('Response data:', err.response?.data);
+
+
             const errorMsg = err.response?.data?.Message || 'Failed to send message. Please try again.';
             alert(errorMsg);
         }

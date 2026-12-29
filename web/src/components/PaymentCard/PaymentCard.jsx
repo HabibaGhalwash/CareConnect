@@ -3,7 +3,7 @@
  *
  * Right panel — "Complete Payment" with tab switcher.
  * Credit/Debit Card tab: card visual + form fields.
- * Instapay tab: icon + address + "I've Sent the Payment" button.
+ * Instapay tab: icon + address + "Simulate Payment" button.
  *
  * Props:
  *   bookingPrice   – number  e.g. 450
@@ -47,26 +47,14 @@ const PaymentCard = ({
   const defaultTab = visaEnabled ? 'card' : instapayEnabled ? 'instapay' : 'card';
 
   const [tab, setTab] = useState(defaultTab); // 'card' | 'instapay'
-  const [cardholderName, setCardholderName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
+  const cardholderName = 'Demo User';
+  const cardNumber = '0000 0000 0000 0000';
+  const expiry = '01 / 30';
+  const cvv = '000';
   const [confirmed, setConfirmed] = useState(false);
   const [errors, setErrors] = useState({});
 
   const totalPrice = bookingPrice * hours;
-
-  /* ── Format helpers ─────────────────────────────── */
-  const formatCard = (val) => {
-    const digits = val.replace(/\D/g, '').slice(0, 16);
-    return digits.replace(/(.{4})/g, '$1 ').trim();
-  };
-
-  const formatExpiry = (val) => {
-    const digits = val.replace(/\D/g, '').slice(0, 4);
-    if (digits.length >= 3) return digits.slice(0, 2) + ' / ' + digits.slice(2);
-    return digits;
-  };
 
   /* ── Validation ─────────────────────────────────── */
   const validate = () => {
@@ -82,7 +70,7 @@ const PaymentCard = ({
 
   const handleConfirm = () => {
     if (!validate()) return;
-    const paymentData = { method: tab, cardholderName, cardNumber, expiry, cvv, totalPrice };
+    const paymentData = { method: tab, totalPrice };
     if (navigatesAway) {
       // Parent component (e.g. SubscriptionCheckout) will navigate away on its own
       onConfirm(paymentData);
@@ -104,7 +92,7 @@ const PaymentCard = ({
         <h2 className="pc__success-title">Payment Confirmed!</h2>
         <p className="pc__success-sub">
           Your booking has been confirmed and payment of{' '}
-          <strong>{currency} {totalPrice}</strong> was processed successfully.
+          <strong>{currency} {totalPrice}</strong> was simulated successfully.
         </p>
       </div>
     );
@@ -117,7 +105,7 @@ const PaymentCard = ({
 
       {/* Title */}
       <h2 className="pc__title">Complete Payment</h2>
-      <p className="pc__subtitle">Choose how you'd like to pay</p>
+      <p className="pc__subtitle">Fictional demo only. No charges or transfers.</p>
 
       {/* Tab switcher */}
       <div className="pc__tabs">
@@ -178,8 +166,8 @@ const PaymentCard = ({
                 className={`pc__input ${errors.name ? 'pc__input--error' : ''}`}
                 placeholder="Maryam Ayman"
                 value={cardholderName}
-                onChange={(e) => setCardholderName(e.target.value)}
-                autoComplete="cc-name"
+                readOnly
+                autoComplete="off"
               />
               {errors.name && <span className="pc__error">{errors.name}</span>}
             </div>
@@ -192,9 +180,9 @@ const PaymentCard = ({
                 className={`pc__input ${errors.card ? 'pc__input--error' : ''}`}
                 placeholder="1234 5678 9012 3456"
                 value={cardNumber}
-                onChange={(e) => setCardNumber(formatCard(e.target.value))}
+                readOnly
                 maxLength={19}
-                autoComplete="cc-number"
+                autoComplete="off"
                 inputMode="numeric"
               />
               {errors.card && <span className="pc__error">{errors.card}</span>}
@@ -209,9 +197,9 @@ const PaymentCard = ({
                   className={`pc__input ${errors.expiry ? 'pc__input--error' : ''}`}
                   placeholder="MM / YY"
                   value={expiry}
-                  onChange={(e) => setExpiry(formatExpiry(e.target.value))}
+                  readOnly
                   maxLength={7}
-                  autoComplete="cc-exp"
+                  autoComplete="off"
                   inputMode="numeric"
                 />
                 {errors.expiry && <span className="pc__error">{errors.expiry}</span>}
@@ -223,8 +211,8 @@ const PaymentCard = ({
                   className={`pc__input ${errors.cvv ? 'pc__input--error' : ''}`}
                   placeholder="···"
                   value={cvv}
-                  onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  autoComplete="cc-csc"
+                  readOnly
+                  autoComplete="off"
                   inputMode="numeric"
                 />
                 {errors.cvv && <span className="pc__error">{errors.cvv}</span>}
@@ -235,7 +223,7 @@ const PaymentCard = ({
           {/* Security note */}
           <div className="pc__security">
             <span className="pc__security-icon">🔒</span>
-            <span className="pc__security-text">256-bit SSL encryption · Your data is safe</span>
+            <span className="pc__security-text">Simulation only · No money will move</span>
           </div>
 
           {/* Pay button */}
@@ -264,24 +252,24 @@ const PaymentCard = ({
             </div>
             <h3 className="pc__instapay-title">Pay via Instapay</h3>
             <p className="pc__instapay-send">
-              Send <strong>{currency} {totalPrice}</strong> to
+              Simulate <strong>{currency} {totalPrice}</strong>
             </p>
-            <div className="pc__instapay-address">CareConnect@instapay</div>
-            <p className="pc__instapay-note">Include your full name in the payment note</p>
+            <div className="pc__instapay-address">Demo account</div>
+            <p className="pc__instapay-note">Do not send money.</p>
           </div>
 
           {/* Security note */}
           <div className="pc__security">
             <span className="pc__security-icon">🔒</span>
-            <span className="pc__security-text">256-bit SSL encryption · Your data is safe</span>
+            <span className="pc__security-text">Simulation only · No money will move</span>
           </div>
 
-          {/* I've Sent the Payment button */}
+          {/* Simulate Payment button */}
           <button className="pc__sent-btn" onClick={handleConfirm}>
             <span className="pc__pay-btn-icon">
               <CreditCardIcon />
             </span>
-            I've Sent the Payment
+            Simulate Payment
           </button>
 
           <p className="pc__terms">

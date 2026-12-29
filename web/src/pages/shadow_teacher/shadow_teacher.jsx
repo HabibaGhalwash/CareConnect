@@ -72,7 +72,7 @@ const ShadowTeacher = () => {
       const res = await axios.get(`${API_BASE}/modules/shadow_teacher/shadow_teacher`);
       setTeachers(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error(err);
+      console.error('Request failed');
       setError('Failed to load shadow teachers');
     } finally {
       setLoading(false);

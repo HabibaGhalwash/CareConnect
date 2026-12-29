@@ -1,40 +1,8 @@
-const mysql = require('mysql');
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-
-// Middleware to parse JSON and URL-encoded bodies from Postman
-router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
 
 // Connect to Database
 const con = require('../../config/db');
-
-// ✅ MULTER CONFIG — same pattern as school.service.js
-const imageStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'images/');
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, 'ct_' + Date.now() + ext);
-  }
-});
-
-const imageUpload = multer({
-  storage: imageStorage,
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    if (mimetype && extname) {
-      return cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed'));
-    }
-  }
-});
 
 router.get('/', (req, res) => {
   res.status(200).send('<H1>Welcome TO communicationtool.server.js Server</H1>');
@@ -58,18 +26,16 @@ router.get('/communication_tool', (req, res) => {
 
   con.query(sql, params, function (err, result) {
     if (err) {
-      console.error('DB query failed:', err.message);
+
       return res.status(500).json({ error: err.message });
     }
     res.json(result);
-    console.log(result);
+
   });
 });
 
 // POST /communication_tool — create a new card with image upload (same as school)
-router.post('/communication_tool', imageUpload.single('image'), (req, res) => {
-  console.log('POST /communication_tool - Request Received', req.body);
-  console.log('File:', req.file);
+router.post('/communication_tool', (req, res) => {
 
   const { CT_ID, Phrase, Button_Label } = req.body || {};
   const imageFilename = req.file ? req.file.filename : null;
@@ -92,10 +58,10 @@ router.post('/communication_tool', imageUpload.single('image'), (req, res) => {
 
   con.query(sql, [CT_ID, Phrase, Button_Label, imageFilename], function (err, result) {
     if (err) {
-      console.error('Insert failed:', err.message);
+
       return res.status(500).json({ Status: 'Error', Message: err.message });
     }
-    console.log('✅ Card Added with ID:', result.insertId);
+
     res.status(201).json({
       Status: 'OK',
       Message: 'Card added successfully',
@@ -109,7 +75,7 @@ router.post('/communication_tool', imageUpload.single('image'), (req, res) => {
 router.delete('/communication_tool', (req, res) => {
   const CT_ID = req.query.id;
   con.query('DELETE FROM communication_tool WHERE CT_ID = ?', [CT_ID], function (err, result) {
-    if (err) throw err;
+    if (err) return res.status(500).json({Status:'Error', Message:'Database error'});
     if (result.affectedRows === 0) {
       return res.status(404).json({
         Status: 'Not Found',
@@ -117,13 +83,13 @@ router.delete('/communication_tool', (req, res) => {
       });
     }
     res.json({ Status: 'OK', Message: 'Record Id [' + CT_ID + '] deleted Successfully' });
-    console.log('Delete Request for record [' + CT_ID + '] received');
+
   });
 });
 
 // PUT /communication_tool?id=CT_ID — update card, optional new image (same as school)
-router.put('/communication_tool', imageUpload.single('image'), (req, res) => {
-  console.log('PUT /communication_tool - Update Request Received');
+router.put('/communication_tool', (req, res) => {
+
   const CT_ID = req.query.id;
 
   if (!CT_ID) {
@@ -146,7 +112,7 @@ router.put('/communication_tool', imageUpload.single('image'), (req, res) => {
       [req.body.Phrase, req.body.Button_Label, imageFilename, CT_ID],
       function (err, result) {
         if (err) {
-          console.error('Update failed:', err.message);
+
           return res.status(500).json({ Status: 'Error', Message: err.message });
         }
         if (result.affectedRows === 0) {
@@ -155,7 +121,7 @@ router.put('/communication_tool', imageUpload.single('image'), (req, res) => {
         if (result.changedRows === 0) {
           return res.json({ Status: 'OK', Message: 'No changes made (same data sent)' });
         }
-        console.log('✅ Card [' + CT_ID + '] updated successfully');
+
         return res.json({
           Status: 'OK',
           Message: 'Card [' + CT_ID + '] updated successfully',
@@ -180,11 +146,11 @@ router.get('/search', (req, res) => {
         res.json({ Status: 'Error', Message: err });
       } else {
         res.json(result);
-        console.log(result);
+
       }
     }
   );
-  console.log('Incoming SEARCH Request');
+
 });
 
 module.exports = router;
